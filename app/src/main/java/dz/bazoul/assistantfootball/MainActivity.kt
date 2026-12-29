@@ -105,6 +105,7 @@ fun FootballApp(context:Context){
                             Text("FOOTBALL PRO",fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
                             Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=12.sp)
                         }
+                        IconButton(onClick={tab="À propos"}){Icon(Icons.Default.Info,"À propos",tint=Gold)}
                     }
                 }
                 item{Season()}
@@ -124,6 +125,35 @@ fun FootballApp(context:Context){
                         }
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
+                    }
+                    "À propos"->{
+                        item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
+                                Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)){
+                                    Surface(color=Gold,shape=RoundedCornerShape(20.dp)){Box(Modifier.size(76.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(46.dp))}}
+                                    Text("MON ASSISTANT",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                                    Text("FOOTBALL PRO",fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
+                                    Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=13.sp)
+                                    Text("Saison sportive 2026–2027",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                                }
+                            }
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+                                    Text("À PROPOS DU CONCEPTEUR",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                                    Text("Omar CHATOUK",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                                    Text("Concepteur de Mon Assistant Football PRO",color=Muted,fontSize=12.sp)
+                                }
+                            }
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                    Text("PRÉSENTATION DE L’APPLICATION",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+                                    Text("Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive.",fontSize=14.sp,lineHeight=21.sp)
+                                    Text("Elle permet de gérer l’effectif et les fiches des joueurs, de programmer les rencontres, d’enregistrer les résultats et les buteurs, de préparer les convocations et les compositions d’équipe, de suivre les entraînements et de consulter des statistiques détaillées.",fontSize=14.sp,lineHeight=21.sp)
+                                    Text("Son objectif est de centraliser les informations essentielles de l’équipe dans un outil pratique, clair et accessible, utilisable même hors connexion.",fontSize=14.sp,lineHeight=21.sp)
+                                }
+                            }
+                            Text("MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul",color=Muted,fontSize=10.sp)
+                        }}
                     }
                     "Effectif"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text("Fiches joueurs",fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text("Ajouter")}}}
