@@ -56,10 +56,46 @@ private fun adminCall(token: String, action: String, extra: JSONObject = JSONObj
     return cloudRequest("/functions/v1/admin-control", "POST", extra, token)
 }
 
+private fun cloudSaveWorkspace(token: String, userId: String, backup: String) {
+    val connection = (URL("$CLOUD_URL/rest/v1/team_records?on_conflict=record_type,local_id").openConnection() as HttpURLConnection)
+    connection.requestMethod = "POST"
+    connection.connectTimeout = 15000
+    connection.readTimeout = 20000
+    connection.setRequestProperty("apikey", CLOUD_KEY)
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+    connection.doOutput = true
+    val body = JSONObject().put("record_type", "setting").put("local_id", "workspace-backup")
+        .put("payload", JSONObject(backup)).put("updated_by", userId)
+    connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw IllegalStateException(runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty().ifBlank { "Échec de la sauvegarde cloud ($code)." })
+}
+
+private fun cloudLoadWorkspace(token: String): String? {
+    val connection = (URL("$CLOUD_URL/rest/v1/team_records?select=payload,updated_at&record_type=eq.setting&local_id=eq.workspace-backup&limit=1").openConnection() as HttpURLConnection)
+    connection.requestMethod = "GET"
+    connection.connectTimeout = 15000
+    connection.readTimeout = 20000
+    connection.setRequestProperty("apikey", CLOUD_KEY)
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw IllegalStateException("Impossible de lire la sauvegarde cloud ($code).")
+    val rows = JSONArray(raw)
+    return if (rows.length() == 0) null else rows.optJSONObject(0)?.optJSONObject("payload")?.toString()
+}
+
 private data class CloudAdmin(val id: String, val email: String, val role: String)
 
 @Composable
-fun CloudAccessPanel() {
+fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -67,6 +103,8 @@ fun CloudAccessPanel() {
     var token by remember { mutableStateOf<String?>(null) }
     var role by remember { mutableStateOf("") }
     var signedEmail by remember { mutableStateOf("") }
+    var userId by remember { mutableStateOf("") }
+    var pendingBackup by remember { mutableStateOf<String?>(null) }
     var admins by remember { mutableStateOf(emptyList<CloudAdmin>()) }
     var message by remember { mutableStateOf("Connectez-vous avec votre compte autorisé pour accéder à l'espace en ligne.") }
     var busy by remember { mutableStateOf(false) }
@@ -119,6 +157,7 @@ fun CloudAccessPanel() {
                                 } else {
                                     token = access
                                     signedEmail = result.optJSONObject("user")?.optString("email").orEmpty().ifBlank { email.trim() }
+                                    userId = result.optJSONObject("user")?.optString("id").orEmpty()
                                     val bootstrap = withContext(Dispatchers.IO) { adminCall(access, "bootstrap_owner") }
                                     val bootRole = bootstrap.optString("role")
                                     val who = if (bootRole == "owner") bootstrap else withContext(Dispatchers.IO) { adminCall(access, "whoami") }
@@ -128,7 +167,24 @@ fun CloudAccessPanel() {
                                         message = who.optString("error", "Ce compte n'est pas autorisé.")
                                     } else {
                                         message = "Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}."
-                                        if (role == "owner") {
+                                        Divider()
+                    Text("Synchronisation de l'espace de travail", style = MaterialTheme.typography.titleSmall)
+                    Text("La sauvegarde cloud contient les joueurs, les matchs, les séances et les convocations. La restauration remplace les données locales de cet appareil.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Button(enabled = !busy, onClick = {
+                        runTask {
+                            withContext(Dispatchers.IO) { cloudSaveWorkspace(token!!, userId, backupProvider()) }
+                            message = "Sauvegarde de l'espace de travail envoyée dans le cloud."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Cloud, null); Spacer(Modifier.width(7.dp)); Text("Sauvegarder dans le cloud") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val cloudBackup = withContext(Dispatchers.IO) { cloudLoadWorkspace(token!!) }
+                            if (cloudBackup == null) message = "Aucune sauvegarde cloud n'est encore disponible."
+                            else { pendingBackup = cloudBackup; message = "Sauvegarde trouvée : confirmez avant de remplacer les données locales." }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Restaurer depuis le cloud") }
+                    Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    if (role == "owner") {
                                             val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
                                             val arr = list.optJSONArray("admins") ?: JSONArray()
                                             admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
@@ -195,5 +251,14 @@ fun CloudAccessPanel() {
                 Text(message, color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+    if (pendingBackup != null) {
+        AlertDialog(
+            onDismissRequest = { pendingBackup = null },
+            title = { Text("Confirmer la restauration") },
+            text = { Text("Cette opération remplacera les données locales de cet appareil par la sauvegarde cloud. Continuer ?") },
+            confirmButton = { Button(onClick = { onRestore(pendingBackup!!); pendingBackup = null; message = "Données restaurées depuis le cloud." }) { Text("Restaurer") } },
+            dismissButton = { TextButton(onClick = { pendingBackup = null }) { Text("Annuler") } }
+        )
     }
 }
