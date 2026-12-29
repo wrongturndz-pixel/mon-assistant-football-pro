@@ -3,6 +3,8 @@ package dz.bazoul.assistantfootball
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Base64
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
@@ -23,6 +25,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +43,7 @@ private val Navy = Color(0xFF101C2C)
 private val Gold = Color(0xFFD8AD57)
 private val Panel = Color(0xFF1A2A3D)
 private val Muted = Color(0xFF9EADBD)
+private const val CREATOR_PHOTO_B64 = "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"
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
 data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="")
@@ -140,8 +146,14 @@ fun FootballApp(context:Context){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
                                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                                     Text("À PROPOS DU CONCEPTEUR",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-                                    Text("CHATOUK Omar",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
-                                    Text("Concepteur de Mon Assistant Football PRO",color=Muted,fontSize=12.sp)
+                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+                                        val creatorBitmap = remember { runCatching { BitmapFactory.decodeByteArray(Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT),0,Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull() }
+                                        if(creatorBitmap!=null) androidx.compose.foundation.Image(bitmap=creatorBitmap,contentDescription="Photo de CHATOUK Omar",modifier=Modifier.size(84.dp).clip(CircleShape))
+                                        Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
+                                            Text("CHATOUK Omar",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                                            Text("Concepteur de Mon Assistant Football PRO",color=Muted,fontSize=12.sp)
+                                        }
+                                    }
                                 }
                             }
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
