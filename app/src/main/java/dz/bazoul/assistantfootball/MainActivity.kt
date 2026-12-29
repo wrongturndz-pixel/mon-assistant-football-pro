@@ -61,7 +61,15 @@ private class Store(c:Context) {
     fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
-    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season","2026-2027").put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
+    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
+    fun autoBackup(){if(p.getBoolean("auto_backup",true))p.edit().putString("automatic_backup",backup()).putLong("backup_time",System.currentTimeMillis()).apply()}
+    fun pinHash():String=p.getString("pin_hash","")?:""
+    fun setPin(value:String){p.edit().putString("pin_hash",if(value.isBlank())"" else java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it)}).apply()}
+    fun checkPin(value:String):Boolean=pinHash()==java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it)}
+    fun pref(key:String,default:String)=p.getString(key,default)?:default
+    fun setPref(key:String,value:String){p.edit().putString(key,value).apply()}
+    fun bool(key:String,default:Boolean)=p.getBoolean(key,default)
+    fun setBool(key:String,value:Boolean){p.edit().putBoolean(key,value).apply()}
 }
 
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{FootballApp(this)}}}
@@ -87,7 +95,10 @@ fun FootballApp(context:Context){
     var filter by remember{mutableStateOf("Toutes")}
     var matchKey by remember{mutableStateOf("")}
     var tactic by remember{mutableStateOf("4-3-3")}
-    fun save(){db.savePlayers(players);db.saveMatches(matches);db.saveTrainings(trainings);db.saveCallups(callups)}
+    var pinUnlocked by remember{mutableStateOf(db.pinHash().isBlank())}
+    var pinEntry by remember{mutableStateOf("")}
+    var pinError by remember{mutableStateOf(false)}
+    fun save(){db.savePlayers(players);db.saveMatches(matches);db.saveTrainings(trainings);db.saveCallups(callups);db.autoBackup()}
     val played=matches.filter{it.home>=0&&it.away>=0}
     val wins=played.count{it.home>it.away}
     val draws=played.count{it.home==it.away}
@@ -111,6 +122,7 @@ fun FootballApp(context:Context){
                             Text("FOOTBALL PRO",fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
                             Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=12.sp)
                         }
+                        IconButton(onClick={tab="Paramètres"}){Icon(Icons.Default.Settings,"Paramètres",tint=Gold)}
                         IconButton(onClick={tab="À propos"}){Icon(Icons.Default.Info,"À propos",tint=Gold)}
                     }
                 }
@@ -132,6 +144,7 @@ fun FootballApp(context:Context){
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
+                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size)} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
@@ -262,6 +275,72 @@ fun FootballApp(context:Context){
         if(trainingDialog)TrainingDialog({trainingDialog=false}){trainings.add(it);save();trainingDialog=false}
         if(resultAt in matches.indices)ResultDialog(matches[resultAt],players,{resultAt=-1}){matches[resultAt]=it;save();resultAt=-1}
     }
+}
+
+
+@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int){
+    var team by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
+    var season by remember{mutableStateOf(db.pref("season","2026–2027"))}
+    var language by remember{mutableStateOf(db.pref("language","Français"))}
+    var appearance by remember{mutableStateOf(db.pref("appearance","Sombre"))}
+    var autoBackup by remember{mutableStateOf(db.bool("auto_backup",true))}
+    var notifications by remember{mutableStateOf(db.bool("notifications",true))}
+    var pinDialog by remember{mutableStateOf(false)}
+    var pinValue by remember{mutableStateOf("")}
+    var pinConfirm by remember{mutableStateOf("")}
+    var competitions by remember{mutableStateOf(db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre"))}
+    var positions by remember{mutableStateOf(db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant"))}
+    var categories by remember{mutableStateOf(db.pref("categories","Séniors,Vétérans,Séniors et vétérans"))}
+    Column(verticalArrangement=Arrangement.spacedBy(11.dp)){
+        Text("PARAMÈTRES",color=Gold,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+        SettingsCard("1. Paramètres généraux"){
+            OutlinedTextField(team,{team=it;db.setPref("team_name",it)},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(season,{season=it;db.setPref("season",it)},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
+            Text("Apparence",color=Gold)
+            Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it)},label={Text(it)})}}
+            Text("Langue",color=Gold)
+            Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it)},label={Text(it)})}}
+        }
+        SettingsCard("2. Gestion de l’effectif"){
+            OutlinedTextField(categories,{categories=it;db.setPref("categories",it)},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            OutlinedTextField(positions,{positions=it;db.setPref("positions",it)},label={Text("Postes (séparés par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            Text("$playerCount joueur(s) enregistré(s).",color=Muted)
+        }
+        SettingsCard("3. Compétitions et matchs"){
+            OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it)},label={Text("Compétitions (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            Text("$matchCount rencontre(s) enregistrée(s).",color=Muted)
+        }
+        SettingsCard("4. Notifications et rappels"){
+            SettingSwitch("Activer les notifications",notifications){notifications=it;db.setBool("notifications",it)}
+            Text("Préférence enregistrée. La programmation des alertes Android sera ajoutée dans une évolution dédiée.",color=Muted,fontSize=11.sp)
+            Text("$trainingCount séance(s) d’entraînement.",color=Muted)
+        }
+        SettingsCard("5. Sauvegarde et restauration"){
+            SettingSwitch("Sauvegarde automatique locale",autoBackup){autoBackup=it;db.setBool("auto_backup",it);if(it)db.autoBackup()}
+            Text("La copie locale est actualisée lors de chaque enregistrement.",color=Muted,fontSize=11.sp)
+            Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text("Exporter la sauvegarde complète")}
+        }
+        SettingsCard("6. Sécurité"){
+            Text(if(db.pinHash().isBlank())"Aucun code PIN défini." else "Un code PIN est défini.",color=Muted)
+            Button(onClick={pinDialog=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Lock,null);Text("Définir / modifier le code PIN")}
+            if(db.pinHash().isNotBlank())OutlinedButton(onClick={db.setPin("")},modifier=Modifier.fillMaxWidth()){Text("Désactiver le code PIN")}
+        }
+        SettingsCard("7. Informations sur l’application"){
+            Text("Mon Assistant Football PRO • Version 1.0.0")
+            Text("Équipe : $team • Saison : $season",color=Muted)
+            Text("Concepteur : CHATOUK Omar",color=Muted)
+            Text("Application hors ligne • Données conservées sur cet appareil.",color=Muted,fontSize=11.sp)
+        }
+    }
+    if(pinDialog)AlertDialog(onDismissRequest={pinDialog=false;pinValue="";pinConfirm=""},title={Text("Configurer le code PIN")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(pinValue,{pinValue=it.filter(Char::isDigit).take(8)},label={Text("PIN (4 à 8 chiffres)")});OutlinedTextField(pinConfirm,{pinConfirm=it.filter(Char::isDigit).take(8)},label={Text("Confirmer le PIN")})}},confirmButton={Button(onClick={if(pinValue.length in 4..8&&pinValue==pinConfirm){db.setPin(pinValue);pinDialog=false;pinValue="";pinConfirm=""}}){Text("Enregistrer")}},dismissButton={TextButton(onClick={pinDialog=false}){Text("Annuler")}})
+}
+@Composable private fun SettingsCard(title:String,content:@Composable ColumnScope.()->Unit){
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);content()}
+    }
+}
+@Composable private fun SettingSwitch(label:String,checked:Boolean,onChange:(Boolean)->Unit){
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=13.sp);Switch(checked=checked,onCheckedChange=onChange)}
 }
 
 @Composable private fun PlayerDialog(initial:Player?,photoUri:String,pickPhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
