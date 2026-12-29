@@ -80,7 +80,18 @@ fun FootballApp(context:Context){
             }
         }){pad->
             LazyColumn(Modifier.fillMaxSize().padding(pad),contentPadding=PaddingValues(15.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
-                item{Text("MON ASSISTANT",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp);Text("FOOTBALL PRO",fontSize=26.sp,fontWeight=FontWeight.ExtraBold);Text("Séniors et vétérans de Bazoul",color=Muted)}
+                item{
+                    Row(Modifier.fillMaxWidth().padding(top=3.dp,bottom=5.dp),verticalAlignment=Alignment.CenterVertically){
+                        Card(colors=CardDefaults.cardColors(containerColor=Gold),shape=RoundedCornerShape(17.dp)){
+                            Box(Modifier.size(58.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(34.dp))}
+                        }
+                        Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
+                            Text("MON ASSISTANT",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                            Text("FOOTBALL PRO",fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
+                            Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=12.sp)
+                        }
+                    }
+                }
                 item{Season()}
                 when(tab){
                     "Accueil"->{
@@ -161,6 +172,41 @@ fun FootballApp(context:Context){
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date de l'entraînement")})}}
 }
 
-@Composable private fun Season(){Card(colors=CardDefaults.cardColors(containerColor=Gold),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("SAISON EN COURS",color=Navy,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("2026 — 2027",color=Navy,fontSize=24.sp,fontWeight=FontWeight.ExtraBold);Text("Football à 11 • Gestion personnelle",color=Navy,fontSize=12.sp)}}}
-@Composable private fun Metric(t:String,v:String,m:Modifier=Modifier){Card(m,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(11.dp)){Text(v,color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold);Text(t,color=Muted,fontSize=10.sp)}}}
-@Composable private fun PanelCard(t:String,h:String,d:String=""){Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(t,color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text(h,fontSize=15.sp,fontWeight=FontWeight.SemiBold);if(d.isNotBlank())Text(d,color=Muted,fontSize=12.sp)}}}
+@Composable private fun Season(){
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()){
+        Row(Modifier.padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){
+                Surface(color=Gold.copy(alpha=0.16f),shape=RoundedCornerShape(13.dp)){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Icon(Icons.Default.EmojiEvents,null,tint=Gold,modifier=Modifier.size(23.dp))}}
+            }
+            Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
+                Text("SAISON SPORTIVE",color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+                Text("2026 — 2027",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
+                Text("Football à 11 • Bazoul",color=Muted,fontSize=11.sp)
+            }
+            Surface(color=Gold.copy(alpha=0.15f),shape=RoundedCornerShape(30.dp)){
+                Text("EN COURS",Modifier.padding(horizontal=10.dp,vertical=6.dp),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+            }
+        }
+    }
+}
+@Composable private fun Metric(t:String,v:String,m:Modifier=Modifier){
+    Card(m,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){
+        Column(Modifier.padding(horizontal=12.dp,vertical=13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+            Text(t.uppercase(),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=0.7.sp)
+            Text(v,color=Gold,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
+            Box(Modifier.fillMaxWidth().height(3.dp).background(Gold.copy(alpha=0.22f),RoundedCornerShape(4.dp)))
+        }
+    }
+}
+@Composable private fun PanelCard(t:String,h:String,d:String=""){
+    Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
+        Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.width(3.dp).height(43.dp).background(Gold,RoundedCornerShape(4.dp)))
+            Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Text(t.uppercase(),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+                Text(h,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
+                if(d.isNotBlank())Text(d,color=Muted,fontSize=11.sp,lineHeight=15.sp)
+            }
+        }
+    }
+}
