@@ -728,7 +728,7 @@ private fun scorerSummary(raw:String):String{
             }
             Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
                 Text(tr("SAISON SPORTIVE"),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                Text(season.replace("–","—"),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
+                Text(season.replace("–","—"),color=PrimaryText,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
                 Text(tr("Football à 11 • ") +team,color=Muted,fontSize=11.sp)
             }
             Surface(color=Accent.copy(alpha=0.15f),shape=RoundedCornerShape(30.dp)){
@@ -738,7 +738,7 @@ private fun scorerSummary(raw:String):String{
     }
 }
 @Composable private fun StatsHeading(title:String){Row(Modifier.fillMaxWidth().padding(top=5.dp,bottom=1.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.width(3.dp).height(19.dp).background(Accent,RoundedCornerShape(3.dp)));Text(title,Modifier.padding(start=9.dp),fontSize=15.sp,fontWeight=FontWeight.Bold)}}
-@Composable private fun StatLine(label:String,value:String){Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Medium);Text(value,color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}}
+@Composable private fun StatLine(label:String,value:String){Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),color=PrimaryText,fontWeight=FontWeight.Medium);Text(value,color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}}
 @Composable private fun VenueStats(label:String,games:List<MatchItem>){val w=games.count{it.home>it.away};val d=games.count{it.home==it.away};val l=games.size-w-d;val gf=games.sumOf{it.home};val ga=games.sumOf{it.away};Column(verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),fontWeight=FontWeight.Bold);Text(games.size.toString()+" match(s)",color=Muted,fontSize=10.sp)};if(games.isEmpty())Text(tr("Aucun résultat enregistré."),color=Muted,fontSize=11.sp) else {Text(w.toString()+" victoire(s) • "+d+" nul(s) • "+l+" défaite(s)",color=Muted,fontSize=11.sp);Row(Modifier.fillMaxWidth().height(7.dp).background(Color(0xFF344457),RoundedCornerShape(20.dp))){if(w>0)Box(Modifier.weight(w.toFloat()).fillMaxHeight().background(Color(0xFF45B982)));if(d>0)Box(Modifier.weight(d.toFloat()).fillMaxHeight().background(Color(0xFFE0B65F)));if(l>0)Box(Modifier.weight(l.toFloat()).fillMaxHeight().background(Color(0xFFE07878)))};Text(tr("Buts : ") +gf+" marqués • "+ga+" encaissés • Différence : "+(if(gf-ga>0)"+" else "")+(gf-ga),color=Muted,fontSize=10.sp)}}}
 @Composable private fun Metric(t:String,v:String,m:Modifier=Modifier){
     Card(m,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){
