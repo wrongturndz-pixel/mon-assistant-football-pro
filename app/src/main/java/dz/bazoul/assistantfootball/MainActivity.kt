@@ -82,6 +82,12 @@ fun FootballApp(context:Context){
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
     val callups=remember{db.callups()}
     var tab by remember{mutableStateOf("Accueil")}
+    var settingsRefresh by remember{mutableIntStateOf(0)}
+    val teamName=db.pref("team_name","Séniors et vétérans de Bazoul")
+    val seasonName=db.pref("season","2026–2027")
+    val playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()}
+    val playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()}
+    val matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}
     var playerDialog by remember{mutableStateOf(false)}
     var editingPlayerIndex by remember{mutableIntStateOf(-1)}
     var selectedPhotoUri by remember{mutableStateOf("")}
@@ -120,18 +126,18 @@ fun FootballApp(context:Context){
                         Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
                             Text("MON ASSISTANT",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
                             Text("FOOTBALL PRO",fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
-                            Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=12.sp)
+                            Text(teamName,color=Muted,fontSize=12.sp)
                         }
                         IconButton(onClick={tab="Paramètres"}){Icon(Icons.Default.Settings,"Paramètres",tint=Gold)}
                         IconButton(onClick={tab="À propos"}){Icon(Icons.Default.Info,"À propos",tint=Gold)}
                     }
                 }
-                item{Season()}
+                item{Season(seasonName,teamName)}
                 when(tab){
                     "Accueil"->{
                         item{Text("Tableau de bord",fontSize=20.sp,fontWeight=FontWeight.Bold)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Joueurs",players.size.toString(),Modifier.weight(1f));Metric("Matchs",matches.size.toString(),Modifier.weight(1f));Metric("Séances",trainings.size.toString(),Modifier.weight(1f))}}
-                        item{PanelCard("PROCHAINS MATCHS",matches.count{it.home<0}.toString()+" rencontre(s) programmée(s)","Calendrier de la saison 2026–2027")}
+                        item{PanelCard("PROCHAINS MATCHS",matches.count{it.home<0}.toString()+" rencontre(s) programmée(s)","Calendrier de la saison "+seasonName)}
                         items(matches.filter{it.home<0}.sortedBy{runCatching{SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).parse(it.date)?.time?:Long.MAX_VALUE}.getOrDefault(Long.MAX_VALUE)}){m->
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
@@ -144,7 +150,7 @@ fun FootballApp(context:Context){
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
-                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size)} }
+                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size){settingsRefresh++}} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
@@ -152,8 +158,8 @@ fun FootballApp(context:Context){
                                     Surface(color=Gold,shape=RoundedCornerShape(20.dp)){Box(Modifier.size(76.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(46.dp))}}
                                     Text("MON ASSISTANT",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
                                     Text("FOOTBALL PRO",fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
-                                    Text("Séniors et vétérans de Bazoul",color=Muted,fontSize=13.sp)
-                                    Text("Saison sportive 2026–2027",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                                    Text(teamName,color=Muted,fontSize=13.sp)
+                                    Text("Saison sportive "+seasonName,color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
                                 }
                             }
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
@@ -270,18 +276,18 @@ fun FootballApp(context:Context){
             AlertDialog(onDismissRequest={},title={Text("Code PIN de sécurité")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Saisissez votre code PIN pour accéder à l’application.");OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text("Code PIN")},singleLine=true);if(pinError)Text("Code PIN incorrect.",color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text("Déverrouiller")}})
         }
         if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text("Confirmer la suppression")},text={Text("Voulez-vous vraiment supprimer : "+req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text("Supprimer")}},dismissButton={TextButton(onClick={deleteRequest=null}){Text("Annuler")}})}
-        if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
+        if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,categories=playerCategories,positions=playerPositions,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
             if(editingPlayerIndex in players.indices)players[editingPlayerIndex]=p else players.add(p)
             save();playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""
         }
-        if(matchDialog)MatchDialog({matchDialog=false}){matches.add(it);save();matchDialog=false}
+        if(matchDialog)MatchDialog(competitions=matchCompetitions,close={matchDialog=false}){matches.add(it);save();matchDialog=false}
         if(trainingDialog)TrainingDialog({trainingDialog=false}){trainings.add(it);save();trainingDialog=false}
         if(resultAt in matches.indices)ResultDialog(matches[resultAt],players,{resultAt=-1}){matches[resultAt]=it;save();resultAt=-1}
     }
 }
 
 
-@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int){
+@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int,onSettingsChanged:()->Unit){
     var team by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
     var season by remember{mutableStateOf(db.pref("season","2026–2027"))}
     var language by remember{mutableStateOf(db.pref("language","Français"))}
@@ -297,20 +303,20 @@ fun FootballApp(context:Context){
     Column(verticalArrangement=Arrangement.spacedBy(11.dp)){
         Text("PARAMÈTRES",color=Gold,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
         SettingsCard("1. Paramètres généraux"){
-            OutlinedTextField(team,{team=it;db.setPref("team_name",it)},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
-            OutlinedTextField(season,{season=it;db.setPref("season",it)},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
             Text("Apparence",color=Gold)
             Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it)},label={Text(it)})}}
             Text("Langue",color=Gold)
             Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it)},label={Text(it)})}}
         }
         SettingsCard("2. Gestion de l’effectif"){
-            OutlinedTextField(categories,{categories=it;db.setPref("categories",it)},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
-            OutlinedTextField(positions,{positions=it;db.setPref("positions",it)},label={Text("Postes (séparés par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            OutlinedTextField(categories,{categories=it;db.setPref("categories",it);onSettingsChanged()},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            OutlinedTextField(positions,{positions=it;db.setPref("positions",it);onSettingsChanged()},label={Text("Postes (séparés par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
             Text("$playerCount joueur(s) enregistré(s).",color=Muted)
         }
         SettingsCard("3. Compétitions et matchs"){
-            OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it)},label={Text("Compétitions (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+            OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it);onSettingsChanged()},label={Text("Compétitions (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
             Text("$matchCount rencontre(s) enregistrée(s).",color=Muted)
         }
         SettingsCard("4. Notifications et rappels"){
@@ -346,7 +352,7 @@ fun FootballApp(context:Context){
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=13.sp);Switch(checked=checked,onCheckedChange=onChange)}
 }
 
-@Composable private fun PlayerDialog(initial:Player?,photoUri:String,pickPhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
+@Composable private fun PlayerDialog(initial:Player?,photoUri:String,categories:List<String>,positions:List<String>,pickPhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
     var name by remember(initial){mutableStateOf(initial?.name?:"")}
     var category by remember(initial){mutableStateOf(initial?.category?:"Séniors")}
     var position by remember(initial){mutableStateOf(initial?.position?:"Milieu")}
@@ -360,9 +366,9 @@ fun FootballApp(context:Context){
             }
             OutlinedTextField(name,{name=it},label={Text("Nom et prénom")},singleLine=true)
             Text("Catégorie")
-            Row{listOf("Séniors","Vétérans","Séniors, Vétérans").forEach{FilterChip(selected=category==it,onClick={category=it},label={Text(it,fontSize=10.sp)})}}
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){(categories+listOf("Séniors, Vétérans")).distinct().forEach{FilterChip(selected=category==it,onClick={category=it},label={Text(it,fontSize=10.sp)})}}
             var open by remember{mutableStateOf(false)}
-            Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(position);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("Gardien","Défenseur","Latéral","Milieu","Ailier","Attaquant").forEach{DropdownMenuItem(text={Text(it)},onClick={position=it;open=false})}}}
+            Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(position);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){positions.forEach{DropdownMenuItem(text={Text(it)},onClick={position=it;open=false})}}}
             OutlinedTextField(number,{number=it.filter(Char::isDigit).take(2)},label={Text("Numéro")},singleLine=true)
             OutlinedTextField(phone,{phone=it},label={Text("Téléphone")},singleLine=true)
         }
@@ -425,9 +431,9 @@ fun FootballApp(context:Context){
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun MatchDialog(close:()->Unit,save:(MatchItem)->Unit){
+@Composable private fun MatchDialog(competitions:List<String>,close:()->Unit,save:(MatchItem)->Unit){
     var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember{mutableStateOf("Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
-    AlertDialog(onDismissRequest=close,title={Text("Programmer une rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text("Équipe adverse")},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text("Lieu : "+venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text("Compétition : "+comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){listOf("Amical","Championnat","Coupe","Tournoi","Autre").forEach{DropdownMenuItem(text={Text(it)},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
+    AlertDialog(onDismissRequest=close,title={Text("Programmer une rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text("Équipe adverse")},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text("Lieu : "+venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text("Compétition : "+comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(it)},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date du match")})}}
 }
 
@@ -500,7 +506,7 @@ private fun scorerSummary(raw:String):String{
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date de l'entraînement")})}}
 }
 
-@Composable private fun Season(){
+@Composable private fun Season(season:String,team:String){
     Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()){
         Row(Modifier.padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){
@@ -508,8 +514,8 @@ private fun scorerSummary(raw:String):String{
             }
             Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
                 Text("SAISON SPORTIVE",color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
-                Text("2026 — 2027",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
-                Text("Football à 11 • Bazoul",color=Muted,fontSize=11.sp)
+                Text(season.replace("–","—"),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
+                Text("Football à 11 • "+team,color=Muted,fontSize=11.sp)
             }
             Surface(color=Gold.copy(alpha=0.15f),shape=RoundedCornerShape(30.dp)){
                 Text("EN COURS",Modifier.padding(horizontal=10.dp,vertical=6.dp),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold)
