@@ -49,8 +49,174 @@ private var Navy by mutableStateOf(DarkNavy)
 private val Gold = Color(0xFFD8AD57)
 private var Panel by mutableStateOf(DarkPanel)
 private var Muted by mutableStateOf(Color(0xFF9EADBD))
+private var PrimaryText by mutableStateOf(Color.White)
 private var AppLanguage by mutableStateOf("Français")
 private fun appLabel(fr:String, ar:String):String = if(AppLanguage=="العربية") ar else fr
+private val arabicUi = mapOf(
+        "Tableau de bord" to "لوحة التحكم",
+        "Joueurs" to "اللاعبون",
+        "Matchs" to "المباريات",
+        "Séances" to "الحصص التدريبية",
+        "PROCHAINS MATCHS" to "المباريات القادمة",
+        "rencontre(s) programmée(s)" to "مباراة مبرمجة",
+        "Calendrier de la saison " to "جدول الموسم ",
+        "BILAN SPORTIF" to "الحصيلة الرياضية",
+        "victoire(s)" to "فوز",
+        "nul(s)" to "تعادل",
+        "défaite(s)" to "هزيمة",
+        "EFFECTIF" to "قائمة اللاعبين",
+        "Fiches joueurs" to "بطاقات اللاعبين",
+        "Ajouter" to "إضافة",
+        "Toutes" to "الكل",
+        "Séniors" to "الأكابر",
+        "Vétérans" to "القدماء",
+        "EFFECTIF VIDE" to "قائمة اللاعبين فارغة",
+        "Ajoutez vos joueurs avec leur poste, numéro et coordonnées." to "أضف اللاعبين مع مراكزهم وأرقامهم وبيانات الاتصال بهم.",
+        "Modifier" to "تعديل",
+        "Supprimer" to "حذف",
+        "Calendrier et résultats" to "الجدول والنتائج",
+        "Match" to "مباراة",
+        "CALENDRIER VIDE" to "الجدول فارغ",
+        "Programmez votre première rencontre." to "برمج أول مباراة لك.",
+        "Score Bazoul : " to "نتيجة باعزول: ",
+        " : adversaire" to " : المنافس",
+        "Buteurs : " to "مسجلو الأهداف: ",
+        "Événements : " to "الأحداث: ",
+        "Saisir résultat" to "إدخال النتيجة",
+        "Modifier résultat" to "تعديل النتيجة",
+        "Convoquer" to "استدعاء",
+        "Convocations et composition" to "الاستدعاءات والتشكيلة",
+        "Choisir une rencontre" to "اختر مباراة",
+        "Système tactique : " to "الخطة التكتيكية: ",
+        "SÉLECTION OFFICIELLE" to "القائمة الرسمية",
+        "joueur(s) convoqué(s)" to "لاعبًا مستدعى",
+        "Cochez ou décochez les joueurs. La sélection est enregistrée automatiquement." to "حدد اللاعبين أو ألغِ تحديدهم. يتم حفظ القائمة تلقائيًا.",
+        "FEUILLE DE MATCH • " to "ورقة المباراة • ",
+        "Entraînements et présence" to "التدريبات والحضور",
+        "Séance" to "حصة تدريبية",
+        "AUCUNE SÉANCE" to "لا توجد حصص",
+        "Planifiez une séance et consignez les présences." to "برمج حصة تدريبية وسجل الحضور.",
+        "Présences : " to "الحضور: ",
+        "Non renseignées" to "غير محدد",
+        "CENTRE DE PERFORMANCE" to "مركز الأداء",
+        "Statistiques de la saison" to "إحصائيات الموسم",
+        "BILAN GÉNÉRAL" to "الحصيلة العامة",
+        "points" to "نقطة",
+        "TAUX DE VICTOIRE" to "نسبة الفوز",
+        "rencontre(s) disputée(s) sur " to "مباراة ملعوبة من أصل ",
+        " programmée(s)." to " مبرمجة.",
+        "Résultats et efficacité" to "النتائج والفعالية",
+        "Matchs joués" to "المباريات الملعوبة",
+        "Victoires" to "الانتصارات",
+        "Nuls" to "التعادلات",
+        "Défaites" to "الهزائم",
+        "Diff. buts" to "فارق الأهداف",
+        "Production offensive et défensive" to "الإنتاج الهجومي والدفاعي",
+        "Buts marqués" to "الأهداف المسجلة",
+        "Buts encaissés" to "الأهداف المستقبلة",
+        "Moy. marqués" to "معدل التسجيل",
+        "Moy. encaissés" to "معدل استقبال الأهداف",
+        "Sans encaisser" to "شباك نظيفة",
+        "Sans marquer" to "دون تسجيل",
+        "Performances domicile / extérieur" to "الأداء داخل وخارج الديار",
+        "À domicile" to "داخل الديار",
+        "À l’extérieur" to "خارج الديار",
+        "Scores calculés du point de vue de Bazoul, quel que soit le lieu." to "تُحتسب النتائج من منظور فريق باعزول بغض النظر عن مكان المباراة.",
+        "Cinq dernières rencontres" to "آخر خمس مباريات",
+        "AUCUN RÉSULTAT" to "لا توجد نتائج",
+        "Saisissez les scores dans la rubrique Matchs pour alimenter le bilan." to "أدخل النتائج في قسم المباريات لعرض الحصيلة.",
+        "VICTOIRE" to "فوز",
+        "NUL" to "تعادل",
+        "DÉFAITE" to "هزيمة",
+        "Répartition par compétition" to "التوزيع حسب المنافسة",
+        "AUCUNE DONNÉE" to "لا توجد بيانات",
+        "Les compétitions apparaîtront après la saisie des premiers résultats." to "ستظهر المنافسات بعد إدخال النتائج الأولى.",
+        "Effectif et entraînements" to "اللاعبون والتدريبات",
+        "Gardiens" to "حراس المرمى",
+        "Défenseurs" to "المدافعون",
+        "Milieux" to "لاعبو الوسط",
+        "ENTRAÎNEMENTS" to "التدريبات",
+        "séance(s) enregistrée(s)" to "حصة مسجلة",
+        "STATISTIQUES INDIVIDUELLES À VENIR" to "إحصائيات فردية قادمة",
+        "Buteurs, cartons et temps de jeu" to "مسجلو الأهداف والبطاقات ووقت اللعب",
+        "Exporter et sauvegarder" to "التصدير والنسخ الاحتياطي",
+        "Exporter la sauvegarde complète" to "تصدير النسخة الاحتياطية الكاملة",
+        "Exporter les résultats (CSV)" to "تصدير النتائج (CSV)",
+        "MODE HORS LIGNE" to "وضع عدم الاتصال",
+        "Données enregistrées sur cet appareil" to "البيانات محفوظة على هذا الجهاز",
+        "Paramètres" to "الإعدادات",
+        "À propos" to "حول التطبيق",
+        "Nom de l’équipe" to "اسم الفريق",
+        "Saison sportive" to "الموسم الرياضي",
+        "Apparence" to "المظهر",
+        "Langue" to "اللغة",
+        "Catégories (séparées par des virgules)" to "الفئات (افصل بينها بفواصل)",
+        "Postes (séparés par des virgules)" to "المراكز (افصل بينها بفواصل)",
+        "Compétitions (séparées par des virgules)" to "المنافسات (افصل بينها بفواصل)",
+        "Activer les notifications" to "تفعيل الإشعارات",
+        "Sauvegarde automatique locale" to "النسخ الاحتياطي التلقائي المحلي",
+        "Aucun code PIN défini." to "لم يتم تعيين رمز PIN.",
+        "Un code PIN est défini." to "تم تعيين رمز PIN.",
+        "Définir / modifier le code PIN" to "تعيين / تغيير رمز PIN",
+        "Désactiver le code PIN" to "تعطيل رمز PIN",
+        "Équipe : " to "الفريق: ",
+        "Saison : " to "الموسم: ",
+        "Concepteur : " to "المصمم: ",
+        "Ajouter un joueur" to "إضافة لاعب",
+        "Modifier le joueur" to "تعديل اللاعب",
+        "Ajouter une photo" to "إضافة صورة",
+        "Changer la photo" to "تغيير الصورة",
+        "Nom et prénom" to "الاسم واللقب",
+        "Catégorie" to "الفئة",
+        "Numéro" to "الرقم",
+        "Téléphone" to "الهاتف",
+        "Enregistrer" to "حفظ",
+        "Annuler" to "إلغاء",
+        "Programmer une rencontre" to "برمجة مباراة",
+        "Équipe adverse" to "الفريق المنافس",
+        "Choisir la date" to "اختر التاريخ",
+        "Lieu : " to "المكان: ",
+        "Domicile" to "داخل الديار",
+        "Extérieur" to "خارج الديار",
+        "Compétition : " to "المنافسة: ",
+        "Valider" to "تأكيد",
+        "Date du match" to "تاريخ المباراة",
+        "Résultat : " to "النتيجة: ",
+        "Buts Bazoul" to "أهداف باعزول",
+        "Buts adverse" to "أهداف المنافس",
+        "CHOISIR LES BUTEURS" to "اختيار مسجلي الأهداف",
+        "Sélectionnez les joueurs et indiquez le nombre de buts inscrits par chacun." to "حدد اللاعبين وأدخل عدد الأهداف التي سجلها كل لاعب.",
+        "Aucun joueur dans l’effectif. Ajoutez d’abord les joueurs dans la rubrique Effectif." to "لا يوجد لاعبون في القائمة. أضف اللاعبين أولاً في قسم اللاعبين.",
+        "Total des buts attribués : " to "مجموع الأهداف المسندة: ",
+        "Cartons, remplacements, observations" to "البطاقات والتبديلات والملاحظات",
+        "Séance d'entraînement" to "حصة تدريبية",
+        "Thème de la séance" to "موضوع الحصة",
+        "Lieu" to "المكان",
+        "Présents / absents" to "الحاضرون / الغائبون",
+        "Date de l'entraînement" to "تاريخ التدريب",
+        "SAISON SPORTIVE" to "الموسم الرياضي",
+        "EN COURS" to "جارٍ",
+        "Code PIN de sécurité" to "رمز PIN للأمان",
+        "Saisissez votre code PIN pour accéder à l’application." to "أدخل رمز PIN للوصول إلى التطبيق.",
+        "Code PIN" to "رمز PIN",
+        "Code PIN incorrect." to "رمز PIN غير صحيح.",
+        "Déverrouiller" to "فتح القفل",
+        "Confirmer la suppression" to "تأكيد الحذف",
+        "Voulez-vous vraiment supprimer : " to "هل تريد بالتأكيد حذف: ",
+        " ? Cette action est définitive." to "؟ هذا الإجراء نهائي.",
+        "Configurer le code PIN" to "إعداد رمز PIN",
+        "PIN (4 à 8 chiffres)" to "رمز PIN (من 4 إلى 8 أرقام)",
+        "Confirmer le PIN" to "تأكيد رمز PIN",
+        "1. Paramètres généraux" to "1. الإعدادات العامة",
+        "2. Gestion de l’effectif" to "2. إدارة اللاعبين",
+        "3. Compétitions et matchs" to "3. المنافسات والمباريات",
+        "4. Notifications et rappels" to "4. الإشعارات والتذكيرات",
+        "5. Sauvegarde et restauration" to "5. النسخ الاحتياطي والاستعادة",
+        "6. Sécurité" to "6. الأمان",
+        "7. Informations sur l’application" to "7. معلومات التطبيق"
+)
+private fun tr(value:String):String = if(AppLanguage=="العربية") arabicUi[value] ?: value else value
+
 private const val CREATOR_PHOTO_B64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABkRExYTEBkWFBYcGxkeJT4pJSIiJUw3Oi0+WlBfXllQV1ZkcJB6ZGqIbGqIbFZXfap+iJSZoaKhYXiwva+cu5CeoZr/2wBDARscHCUhJUkpKUmaZ1dnmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampr/wAARCACgAKADASIAAhEBAxEB/8QAGgAAAQUBAAAAAAAAAAAAAAAAAAECAwQFBv/EAC8QAAIBAgQFAwQBBQEAAAAAAAABAgMRBBIhMQVBUVKREyJhMkJxgbEGFCNioXL/xAAXAQEBAQEAAAAAAAAAAAAAAAAAAQID/8QAGxEBAQEBAAMBAAAAAAAAAAAAAAECERIhMSL/2gAMAwEAAhEDEQA/AOnyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgjr4mlh4OVSVrcjMq8ZlmtCCs9gNfLHtXgS0L2tG5iVeLSnFOM7dVYozx9W7yza1A6pRi9kvAZY9q8HMriVWmrU5tuS8Mt0OKV42hPK3a7bQG3lj2rwGWPavBWweNhiYJ/TLoWgEyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgUAAAAAAAACtjcVHD03r73sh+KxEMNRlUm7aaLqzlsVi515uUuYFnE4lSzZpZnyM+rU92j0T0GNt/AKGl1qRSOTtb5EbY6w5K62HTiNNp3JI1ZQmmwy6MT7dSdOLeFxbptWll1WppYXiknCKck5O+5z73HKpl0uVHZ4fExrbWvbqTHJYWtaazSaXwdPhasalGKUrtLUomAAAAAAAAAABtJNvRIDN43ivQw3pR+qpp+gMfimNeKrOz/xp2ijPvdj1GVWahHdmjh+GJe6fgzbxZOs3LOT9qY6NGryTN6GHhFWSRIqcVsjPk14uf8ARqpe6H7H06Unpr+GbrhF8kIqMVsrDq8ZMcLK2wk8LK2i3NnIlyGumuhOrxgywU82xFUw0oHROC6EboRe6L5Jxz8JyjLXRm1wzinpzUK30PS65FbHYKyc4LYz02vg1L1ix3Kakk07p7AZnA8U62HdKX1Q2/BpmkAAAAAAAHMcarerj5r7Ye1HTnHYl5sVV/8Ab/klFrhlC8s7RqlTAxy0l1LZzrpCpXHZQih9iKZYLD7AUMyhYcAEckRydmTMikiBkkpwafMw8VS9Oq1Y3NmZvEY6lzfaWJv6eqSjipQirqS1+Dozmv6edse1feDOlOrmAAAAAAAONmr4ibXc/wCTsjksTTdPGVo22kyVY0MHrFFxFThyvRzMt3tqzm6Q+I8rxxEM1r7EqqRfNAPEBST2aAAEYt7bkcq0FvIBZEchksVSWmbUj/uYuVt18APe5Q4itmXr32dytxGN6Kl0ZIVW4LLJxSn83X/DqjluDQc8fTkvtdzqTrHIAAFAAABDiavpQVnZydkc/wAQhUeIlVkt1ujX4g71aUStjIXoS12Rzt9ukz6GAVsLATESd8quPwmmFp9bCTnGN5SRFQuhOS0aQz+zqx1jUB1sRWU3SSpxinbS7ZVp1cVUrqDrTabX2pXAv0Yyg9XqXIv23KC9WErSafT5L1F3jf4IplV3VmVJQctIv9lnEPKmUo56klC6WvUHDlgov73cV4dwVlN/sqYuFSniMinPKua005E6jWp06cozk217oyKielpK0twxsb4Sp8K4tN5rO1mSV1mw9SL5xZJSxn8Ljkk53a00sdDhavq0VJ7rRmRgqaVBStuaHDm/8kejNS+0s/K6AAdHMAAAVcZBOpTn00KVW9SEorV6qxo4qN6V+juUIR9Os39sv+M56+uufhaSy0Ka/wBUNnC5K3ogVmSkRKHTQZ6Ti21ZN80tSwlqOy3IqtCkm9UWYKysErJ2CJRHWSasVfSSlexbqbjErkEfpuVm9el0K6et3dkyQrAhUbajrXi11QsmhE9GwlMpQ9KEYl/BRSU31ZTdpTvyj/JfwitRv1dzWfpr4mAAOjkAAABq6afMozik3BrZl4gr0m5Zoq/UzqNZqotmvkEK4uMrNWDmYrcOiO2GxFlqRTH7mPirIhqxk4NRbV+jI4VHTjlk27c3uUT1EhkdHqV61SU3aLlH8E1PM17tWBKmIwWiGyIGPcXohOZLTpyqyeW10WJS01mailuzQilGKS2RDh6DpvNLfkic3mcY1egAA0yAAAAAACtjI6xl+iq3Zl/ERzUZfGpQbMabyWL0uEpX2YkdtBk55FonJ9EZaOabGundarQh9epP7ZJdEO9Sce7wFmT3TaaYWcSCU5PW02xvqVo7Jv4YPFaU7bsWTuiCnKUk88Un8akuyInwR3L2CWkn82KMdzSwsctFX3eprLOkoAB0YAAAAAAAAAAJP6JfgzJaOxpy+l/gzZLW5nTUJFjd23yFemwy9pMw105x5oc31sIpXRXxWF9WLyyysNdTuSatePkbl53K+Gwjo6zlmZYb0FTpstPyPumiKWr1HxIh0Fdr5NdKySMqmvfH8mqdMs6AABpkAAAf/9k="
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
@@ -97,7 +263,8 @@ fun FootballApp(context:Context){
         val light=appAppearance=="Clair"
         Navy=if(light) LightNavy else DarkNavy
         Panel=if(light) LightPanel else DarkPanel
-        Muted=if(light) Color(0xFF5D6B7A) else Color(0xFF9EADBD)
+        Muted=if(light) Color(0xFF596879) else Color(0xFF9EADBD)
+        PrimaryText=if(light) Color(0xFF172334) else Color(0xFFF7F9FC)
     }
     var teamName by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
     var seasonName by remember{mutableStateOf(db.pref("season","2026–2027"))}
@@ -126,7 +293,7 @@ fun FootballApp(context:Context){
     val draws=played.count{it.home==it.away}
     val losses=played.size-wins-draws
     CompositionLocalProvider(LocalLayoutDirection provides if(appLanguage=="العربية") LayoutDirection.Rtl else LayoutDirection.Ltr) {
-    MaterialTheme(colorScheme=if(appAppearance=="Clair") lightColorScheme(primary=Color(0xFF9A6A16),background=Navy,surface=Panel,onPrimary=Color.White,onBackground=Color(0xFF172334),onSurface=Color(0xFF172334)) else darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=Color.White,onSurface=Color.White)){
+    MaterialTheme(colorScheme=if(appAppearance=="Clair") lightColorScheme(primary=Color(0xFF9A6A16),background=Navy,surface=Panel,onPrimary=Color.White,onBackground=PrimaryText,onSurface=PrimaryText) else darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=PrimaryText,onSurface=PrimaryText)){
         Scaffold(containerColor=Navy,bottomBar={
             NavigationBar(containerColor=Panel){
                 listOf("Accueil" to Icons.Default.Dashboard,"Effectif" to Icons.Default.Groups,"Matchs" to Icons.Default.SportsSoccer,"Convocations" to Icons.Default.Assignment,"Entraînements" to Icons.Default.FitnessCenter,"Stats" to Icons.Default.BarChart).forEach{(name,ic)->
@@ -141,8 +308,8 @@ fun FootballApp(context:Context){
                             Box(Modifier.size(58.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(34.dp))}
                         }
                         Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
-                            Text("MON ASSISTANT",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                            Text("FOOTBALL PRO",fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
+                            Text(tr("MON ASSISTANT")),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                            Text(tr("FOOTBALL PRO")),fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=0.5.sp)
                             Text(teamName,color=Muted,fontSize=12.sp)
                         }
                         IconButton(onClick={tab="Paramètres"}){Icon(Icons.Default.Settings,"Paramètres",tint=Gold)}
@@ -159,7 +326,7 @@ fun FootballApp(context:Context){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
                                     Surface(color=Gold.copy(alpha=.14f),shape=RoundedCornerShape(10.dp)){Icon(Icons.Default.Event,null,tint=Gold,modifier=Modifier.padding(10.dp))}
-                                    Column(Modifier.weight(1f).padding(start=10.dp)){Text("BAZOUL  •  "+m.venue.uppercase(),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold);Text("VS "+m.opponent,fontWeight=FontWeight.Bold);Text(m.date+" • "+m.competition,color=Muted,fontSize=11.sp)}
+                                    Column(Modifier.weight(1f).padding(start=10.dp)){Text(tr("BAZOUL  •  "))+m.venue.uppercase(),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(tr("VS "))+m.opponent,fontWeight=FontWeight.Bold);Text(m.date+" • "+m.competition,color=Muted,fontSize=11.sp)}
                                     IconButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Icon(Icons.Default.Assignment,null,tint=Gold)}
                                 }
                             }
@@ -173,52 +340,52 @@ fun FootballApp(context:Context){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
                                 Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)){
                                     Surface(color=Gold,shape=RoundedCornerShape(20.dp)){Box(Modifier.size(76.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(46.dp))}}
-                                    Text("MON ASSISTANT",color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                                    Text("FOOTBALL PRO",fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
+                                    Text(tr("MON ASSISTANT")),color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                                    Text(tr("FOOTBALL PRO")),fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
                                     Text(teamName,color=Muted,fontSize=13.sp)
-                                    Text("Saison sportive "+seasonName,color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                                    Text(tr("Saison sportive "))+seasonName,color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
                                 }
                             }
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
                                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-                                    Text("À PROPOS DU CONCEPTEUR",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+                                    Text(tr("À PROPOS DU CONCEPTEUR")),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
                                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                                         val creatorBitmap = remember { runCatching { BitmapFactory.decodeByteArray(Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT),0,Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull() }
                                         if(creatorBitmap!=null) androidx.compose.foundation.Image(bitmap=creatorBitmap,contentDescription="Photo de CHATOUK Omar",modifier=Modifier.size(84.dp).clip(CircleShape))
                                         Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
-                                            Text("CHATOUK Omar",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
-                                            Text("Concepteur de Mon Assistant Football PRO",color=Muted,fontSize=12.sp)
+                                            Text(tr("CHATOUK Omar")),fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                                            Text(tr("Concepteur de Mon Assistant Football PRO")),color=Muted,fontSize=12.sp)
                                         }
                                     }
                                 }
                             }
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
                                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                                    Text("PRÉSENTATION DE L’APPLICATION",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
-                                    Text("Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive.",fontSize=14.sp,lineHeight=21.sp)
-                                    Text("Elle permet de gérer l’effectif et les fiches des joueurs, de programmer les rencontres, d’enregistrer les résultats et les buteurs, de préparer les convocations et les compositions d’équipe, de suivre les entraînements et de consulter des statistiques détaillées.",fontSize=14.sp,lineHeight=21.sp)
-                                    Text("Son objectif est de centraliser les informations essentielles de l’équipe dans un outil pratique, clair et accessible, utilisable même hors connexion.",fontSize=14.sp,lineHeight=21.sp)
+                                    Text(tr("PRÉSENTATION DE L’APPLICATION")),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+                                    Text(tr("Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive.")),fontSize=14.sp,lineHeight=21.sp)
+                                    Text(tr("Elle permet de gérer l’effectif et les fiches des joueurs, de programmer les rencontres, d’enregistrer les résultats et les buteurs, de préparer les convocations et les compositions d’équipe, de suivre les entraînements et de consulter des statistiques détaillées.")),fontSize=14.sp,lineHeight=21.sp)
+                                    Text(tr("Son objectif est de centraliser les informations essentielles de l’équipe dans un outil pratique, clair et accessible, utilisable même hors connexion.")),fontSize=14.sp,lineHeight=21.sp)
                                 }
                             }
-                            Text("MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul",color=Muted,fontSize=10.sp)
+                            Text(tr("MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul")),color=Muted,fontSize=10.sp)
                         }}
                     }
                     "Effectif"->{
-                        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Fiches joueurs",fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text("Ajouter")}}}
+                        item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Fiches joueurs")),fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Ajouter")))}}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Toutes","Séniors","Vétérans").forEach{FilterChip(selected=filter==it,onClick={filter=it},label={Text(it)})}}}
                         val visible=players.filter{filter=="Toutes"||it.category.contains(filter)}
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
-                        items(visible){p->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,48);Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text("Tél. "+p.phone,color=Muted,fontSize=11.sp)};IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Gold)};IconButton(onClick={deleteRequest=DeleteRequest("player",players.indexOf(p),p.name)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
+                        items(visible){p->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,48);Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. "))+p.phone,color=Muted,fontSize=11.sp)};IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Gold)};IconButton(onClick={deleteRequest=DeleteRequest("player",players.indexOf(p),p.name)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
                     }
                     "Matchs"->{
-                        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Calendrier et résultats",fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={matchDialog=true}){Icon(Icons.Default.Add,null);Text("Match")}}}
+                        item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Calendrier et résultats")),fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={matchDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Match")))}}}
                         if(matches.isEmpty())item{PanelCard("CALENDRIER VIDE","Programmez votre première rencontre.")}
-                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text("BAZOUL • "+m.venue.uppercase(),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("VS "+m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.home>=0)Text("Score Bazoul : "+m.home+" – "+m.away+" : adversaire",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text("Buteurs : "+scorerSummary(m.scorers),color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text("Événements : "+m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(if(m.home<0)"Saisir résultat" else "Modifier résultat")};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text("Convoquer")};IconButton(onClick={deleteRequest=DeleteRequest("match",matches.indexOf(m),m.opponent+" • "+m.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
+                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(tr("BAZOUL • "))+m.venue.uppercase(),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Text(tr("VS "))+m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.home>=0)Text(tr("Score Bazoul : "))+m.home+" – "+m.away+" : adversaire",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text(tr("Buteurs : "))+scorerSummary(m.scorers),color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text(tr("Événements : "))+m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(if(m.home<0)"Saisir résultat" else "Modifier résultat")};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text(tr("Convoquer")))};IconButton(onClick={deleteRequest=DeleteRequest("match",matches.indexOf(m),m.opponent+" • "+m.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
                     }
                     "Convocations"->{
-                        item{Text("Convocations et composition",fontSize=19.sp,fontWeight=FontWeight.Bold)}
+                        item{Text(tr("Convocations et composition")),fontSize=19.sp,fontWeight=FontWeight.Bold)}
                         item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(if(matchKey.isBlank())"Choisir une rencontre" else matchKey);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){matches.forEach{m->DropdownMenuItem(text={Text(m.opponent+" • "+m.date)},onClick={matchKey=m.opponent+" • "+m.date;open=false})}}}}
-                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text("Système tactique : "+tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;open=false})}}}}
+                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : "))+tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;open=false})}}}}
                         callupRefresh
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         val pickedNames=(0 until picked.length()).map{picked.optString(it)}
@@ -237,20 +404,20 @@ fun FootballApp(context:Context){
                                     })
                                     PlayerAvatar(p,42)
                                     Column(Modifier.weight(1f).padding(start=9.dp)){Text(p.name,fontWeight=FontWeight.SemiBold);Text(p.position+" • "+p.category,color=Muted,fontSize=11.sp)}
-                                    Text("N° "+p.number,color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    Text(tr("N° "))+p.number,color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
                                 }
                             }
                         }
                         item{Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
-                            Text("FEUILLE DE MATCH • "+tactic,fontWeight=FontWeight.Bold,color=Gold)
+                            Text(tr("FEUILLE DE MATCH • "))+tactic,fontWeight=FontWeight.Bold,color=Gold)
                             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Photo + N°","Photo","N°").forEach{FilterChip(selected=displayMode==it,onClick={displayMode=it},label={Text(it,fontSize=10.sp)})}}
                             LineupPreview(pickedPlayers,tactic,displayMode)
                         }}
                     }
                     "Entraînements"->{
-                        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Entraînements et présence",fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={trainingDialog=true}){Icon(Icons.Default.Add,null);Text("Séance")}}}
+                        item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Entraînements et présence")),fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={trainingDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Séance")))}}}
                         if(trainings.isEmpty())item{PanelCard("AUCUNE SÉANCE","Planifiez une séance et consignez les présences.")}
-                        items(trainings){t->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(t.theme,fontWeight=FontWeight.Bold);Text(t.date+" • "+t.place,color=Muted,fontSize=12.sp);Text("Présences : "+t.attendance.ifBlank{"Non renseignées"},color=Gold,fontSize=12.sp)};IconButton(onClick={deleteRequest=DeleteRequest("training",trainings.indexOf(t),t.theme+" • "+t.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
+                        items(trainings){t->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(t.theme,fontWeight=FontWeight.Bold);Text(t.date+" • "+t.place,color=Muted,fontSize=12.sp);Text(tr("Présences : "))+t.attendance.ifBlank{"Non renseignées"},color=Gold,fontSize=12.sp)};IconButton(onClick={deleteRequest=DeleteRequest("training",trainings.indexOf(t),t.theme+" • "+t.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
                     }
                     "Stats"->{
                         val gf=played.sumOf{it.home};val ga=played.sumOf{it.away};val diff=gf-ga;val points=wins*3+draws
@@ -258,8 +425,8 @@ fun FootballApp(context:Context){
                         val awayGames=played.filter{it.venue.contains("Extérieur",true)||it.venue.contains("Exterieur",true)}
                         val recent=played.sortedByDescending{runCatching{SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).parse(it.date)?.time?:0L}.getOrDefault(0L)}.take(5)
                         val comps=played.groupBy{it.competition.ifBlank{"Non précisée"}}.toList().sortedByDescending{it.second.size}
-                        item{Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text("CENTRE DE PERFORMANCE",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Text("Statistiques de la saison",fontSize=22.sp,fontWeight=FontWeight.ExtraBold);Text("Séniors et vétérans de Bazoul • 2026–2027",color=Muted,fontSize=12.sp)}}
-                        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("BILAN GÉNÉRAL",color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(points.toString()+" points",color=Gold,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)};Column(horizontalAlignment=Alignment.End){Text("TAUX DE VICTOIRE",color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold);Text((if(played.isEmpty())0 else wins*100/played.size).toString()+" %",color=Gold,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)}};Row(Modifier.fillMaxWidth().height(9.dp).background(Color(0xFF344457),RoundedCornerShape(20.dp))){if(wins>0)Box(Modifier.weight(wins.toFloat()).fillMaxHeight().background(Color(0xFF45B982)));if(draws>0)Box(Modifier.weight(draws.toFloat()).fillMaxHeight().background(Color(0xFFE0B65F)));if(losses>0)Box(Modifier.weight(losses.toFloat()).fillMaxHeight().background(Color(0xFFE07878)))};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("● "+wins+" victoire(s)",color=Color(0xFF72D4A4),fontSize=10.sp);Text("● "+draws+" nul(s)",color=Color(0xFFE0B65F),fontSize=10.sp);Text("● "+losses+" défaite(s)",color=Color(0xFFE88D8D),fontSize=10.sp)};Text(played.size.toString()+" rencontre(s) disputée(s) sur "+matches.size+" programmée(s).",color=Muted,fontSize=11.sp)}}}
+                        item{Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text(tr("CENTRE DE PERFORMANCE")),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Text(tr("Statistiques de la saison")),fontSize=22.sp,fontWeight=FontWeight.ExtraBold);Text(tr("Séniors et vétérans de Bazoul • 2026–2027")),color=Muted,fontSize=12.sp)}}
+                        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(tr("BILAN GÉNÉRAL")),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold);Text(points.toString()+" points",color=Gold,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)};Column(horizontalAlignment=Alignment.End){Text(tr("TAUX DE VICTOIRE")),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold);Text((if(played.isEmpty())0 else wins*100/played.size).toString()+" %",color=Gold,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)}};Row(Modifier.fillMaxWidth().height(9.dp).background(Color(0xFF344457),RoundedCornerShape(20.dp))){if(wins>0)Box(Modifier.weight(wins.toFloat()).fillMaxHeight().background(Color(0xFF45B982)));if(draws>0)Box(Modifier.weight(draws.toFloat()).fillMaxHeight().background(Color(0xFFE0B65F)));if(losses>0)Box(Modifier.weight(losses.toFloat()).fillMaxHeight().background(Color(0xFFE07878)))};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(tr("● "))+wins+" victoire(s)",color=Color(0xFF72D4A4),fontSize=10.sp);Text(tr("● "))+draws+" nul(s)",color=Color(0xFFE0B65F),fontSize=10.sp);Text(tr("● "))+losses+" défaite(s)",color=Color(0xFFE88D8D),fontSize=10.sp)};Text(played.size.toString()+" rencontre(s) disputée(s) sur "+matches.size+" programmée(s).",color=Muted,fontSize=11.sp)}}}
                         item{StatsHeading("Résultats et efficacité")}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Matchs joués",played.size.toString(),Modifier.weight(1f));Metric("Victoires",wins.toString(),Modifier.weight(1f));Metric("Nuls",draws.toString(),Modifier.weight(1f))}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Défaites",losses.toString(),Modifier.weight(1f));Metric("Points",points.toString(),Modifier.weight(1f));Metric("Diff. buts",(if(diff>0)"+" else "")+diff,Modifier.weight(1f))}}
@@ -268,10 +435,10 @@ fun FootballApp(context:Context){
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Moy. marqués",String.format(Locale.FRANCE,"%.2f",if(played.isEmpty())0.0 else gf.toDouble()/played.size),Modifier.weight(1f));Metric("Moy. encaissés",String.format(Locale.FRANCE,"%.2f",if(played.isEmpty())0.0 else ga.toDouble()/played.size),Modifier.weight(1f))}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Sans encaisser",played.count{it.away==0}.toString(),Modifier.weight(1f));Metric("Sans marquer",played.count{it.home==0}.toString(),Modifier.weight(1f))}}
                         item{StatsHeading("Performances domicile / extérieur")}
-                        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){VenueStats("À domicile",homeGames);Divider(color=Muted.copy(alpha=.2f));VenueStats("À l’extérieur",awayGames);Text("Scores calculés du point de vue de Bazoul, quel que soit le lieu.",color=Muted,fontSize=10.sp)}}}
+                        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){VenueStats("À domicile",homeGames);Divider(color=Muted.copy(alpha=.2f));VenueStats("À l’extérieur",awayGames);Text(tr("Scores calculés du point de vue de Bazoul, quel que soit le lieu.")),color=Muted,fontSize=10.sp)}}}
                         item{StatsHeading("Cinq dernières rencontres")}
                         if(recent.isEmpty())item{PanelCard("AUCUN RÉSULTAT","Saisissez les scores dans la rubrique Matchs pour alimenter le bilan.")}
-                        items(recent){m->val won=m.home>m.away;val drawn=m.home==m.away;val rc=if(won)Color(0xFF45B982) else if(drawn)Color(0xFFE0B65F) else Color(0xFFE07878);Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.width(4.dp).height(42.dp).background(rc,RoundedCornerShape(4.dp)));Column(Modifier.weight(1f).padding(start=10.dp)){Text(m.opponent,fontWeight=FontWeight.Bold);Text(m.date+" • "+m.venue+" • "+m.competition,color=Muted,fontSize=10.sp)};Column(horizontalAlignment=Alignment.End){Text(m.home.toString()+" – "+m.away,color=Color.White,fontWeight=FontWeight.ExtraBold,fontSize=18.sp);Text(if(won)"VICTOIRE" else if(drawn)"NUL" else "DÉFAITE",color=rc,fontSize=9.sp,fontWeight=FontWeight.Bold)}}}}
+                        items(recent){m->val won=m.home>m.away;val drawn=m.home==m.away;val rc=if(won)Color(0xFF45B982) else if(drawn)Color(0xFFE0B65F) else Color(0xFFE07878);Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.width(4.dp).height(42.dp).background(rc,RoundedCornerShape(4.dp)));Column(Modifier.weight(1f).padding(start=10.dp)){Text(m.opponent,fontWeight=FontWeight.Bold);Text(m.date+" • "+m.venue+" • "+m.competition,color=Muted,fontSize=10.sp)};Column(horizontalAlignment=Alignment.End){Text(m.home.toString()+" – "+m.away,color=PrimaryText,fontWeight=FontWeight.ExtraBold,fontSize=18.sp);Text(if(won)"VICTOIRE" else if(drawn)"NUL" else "DÉFAITE",color=rc,fontSize=9.sp,fontWeight=FontWeight.Bold)}}}}
                         item{StatsHeading("Répartition par compétition")}
                         if(comps.isEmpty())item{PanelCard("AUCUNE DONNÉE","Les compétitions apparaîtront après la saisie des premiers résultats.")}
                         items(comps){entry->StatLine(entry.first,entry.second.size.toString()+" match(s)")}
@@ -281,18 +448,18 @@ fun FootballApp(context:Context){
                         item{PanelCard("ENTRAÎNEMENTS",trainings.size.toString()+" séance(s) enregistrée(s)","Les présences sont encore saisies en texte libre et ne permettent pas de calculer des taux individuels fiables.")}
                         item{PanelCard("STATISTIQUES INDIVIDUELLES À VENIR","Buteurs, cartons et temps de jeu","Les buteurs sont actuellement saisis en texte libre. Une saisie structurée des buts, passes décisives, cartons et minutes jouées sera nécessaire pour établir des classements fiables.")}
                         item{StatsHeading("Exporter et sauvegarder")}
-                        item{Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text("Exporter la sauvegarde complète")}}
-                        item{OutlinedButton(onClick={val csv=buildString{append("Adversaire;Date;Lieu;Compétition;Score Bazoul;Score adversaire;Buteurs\n");matches.forEach{append(it.opponent+";"+it.date+";"+it.venue+";"+it.competition+";"+(if(it.home<0)"" else it.home.toString())+";"+(if(it.away<0)"" else it.away.toString())+";"+it.scorers+"\n")}};val i=Intent(Intent.ACTION_SEND).apply{type="text/csv";putExtra(Intent.EXTRA_SUBJECT,"Résultats Bazoul");putExtra(Intent.EXTRA_TEXT,csv)};context.startActivity(Intent.createChooser(i,"Exporter CSV"))},Modifier.fillMaxWidth()){Icon(Icons.Default.TableChart,null);Text("Exporter les résultats (CSV)")}}
+                        item{Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text(tr("Exporter la sauvegarde complète")))}}
+                        item{OutlinedButton(onClick={val csv=buildString{append("Adversaire;Date;Lieu;Compétition;Score Bazoul;Score adversaire;Buteurs\n");matches.forEach{append(it.opponent+";"+it.date+";"+it.venue+";"+it.competition+";"+(if(it.home<0)"" else it.home.toString())+";"+(if(it.away<0)"" else it.away.toString())+";"+it.scorers+"\n")}};val i=Intent(Intent.ACTION_SEND).apply{type="text/csv";putExtra(Intent.EXTRA_SUBJECT,"Résultats Bazoul");putExtra(Intent.EXTRA_TEXT,csv)};context.startActivity(Intent.createChooser(i,"Exporter CSV"))},Modifier.fillMaxWidth()){Icon(Icons.Default.TableChart,null);Text(tr("Exporter les résultats (CSV)")))}}
                         item{PanelCard("MODE HORS LIGNE","Données enregistrées sur cet appareil","La synchronisation en ligne nécessite encore une configuration sécurisée de Supabase.")}
                     }
                 }
-                item{Text("SAISON SPORTIVE 2026–2027",color=Muted,fontSize=10.sp)}
+                item{Text(tr("SAISON SPORTIVE 2026–2027")),color=Muted,fontSize=10.sp)}
             }
         }
         if(!pinUnlocked){
-            AlertDialog(onDismissRequest={},title={Text("Code PIN de sécurité")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Saisissez votre code PIN pour accéder à l’application.");OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text("Code PIN")},singleLine=true);if(pinError)Text("Code PIN incorrect.",color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text("Déverrouiller")}})
+            AlertDialog(onDismissRequest={},title={Text(tr("Code PIN de sécurité")))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(tr("Saisissez votre code PIN pour accéder à l’application.")));OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text(tr("Code PIN")))},singleLine=true);if(pinError)Text(tr("Code PIN incorrect.")),color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text(tr("Déverrouiller")))}})
         }
-        if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text("Confirmer la suppression")},text={Text("Voulez-vous vraiment supprimer : "+req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text("Supprimer")}},dismissButton={TextButton(onClick={deleteRequest=null}){Text("Annuler")}})}
+        if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text(tr("Confirmer la suppression")))},text={Text(tr("Voulez-vous vraiment supprimer : "))+req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text(tr("Supprimer")))}},dismissButton={TextButton(onClick={deleteRequest=null}){Text(tr("Annuler")))}})}
         if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,categories=playerCategories,positions=playerPositions,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
             if(editingPlayerIndex in players.indices)players[editingPlayerIndex]=p else players.add(p)
             save();playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""
@@ -321,53 +488,53 @@ fun FootballApp(context:Context){
     Column(verticalArrangement=Arrangement.spacedBy(11.dp)){
         Text(appLabel("PARAMÈTRES","الإعدادات"),color=Gold,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
         SettingsCard(appLabel("1. Paramètres généraux","1. الإعدادات العامة")){
-            OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
-            OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text(tr("Nom de l’équipe")))},modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text(tr("Saison sportive")))},modifier=Modifier.fillMaxWidth())
             Text(appLabel("Apparence","المظهر"),color=Gold)
             Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it);onAppearanceChanged(it)},label={Text(if(AppLanguage=="العربية") if(it=="Clair") "فاتح" else "داكن" else it)})}}
             Text(appLabel("Langue","اللغة"),color=Gold)
             Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it);onLanguageChanged(it)},label={Text(if(AppLanguage=="العربية") if(it=="Français") "الفرنسية" else "العربية" else it)})}}
         }
         SettingsCard(appLabel("2. Gestion de l’effectif","2. إدارة اللاعبين")){
-            OutlinedTextField(categories,{categories=it;db.setPref("categories",it);onSettingsChanged()},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
-            OutlinedTextField(positions,{positions=it;db.setPref("positions",it);onSettingsChanged()},label={Text("Postes (séparés par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
-            Text("$playerCount joueur(s) enregistré(s).",color=Muted)
+            OutlinedTextField(categories,{categories=it;db.setPref("categories",it);onSettingsChanged()},label={Text(tr("Catégories (séparées par des virgules)")))},modifier=Modifier.fillMaxWidth(),minLines=2)
+            OutlinedTextField(positions,{positions=it;db.setPref("positions",it);onSettingsChanged()},label={Text(tr("Postes (séparés par des virgules)")))},modifier=Modifier.fillMaxWidth(),minLines=2)
+            Text(tr("$playerCount joueur(s) enregistré(s).")),color=Muted)
         }
         SettingsCard(appLabel("3. Compétitions et matchs","3. البطولات والمباريات")){
-            OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it);onSettingsChanged()},label={Text("Compétitions (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
-            Text("$matchCount rencontre(s) enregistrée(s).",color=Muted)
+            OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it);onSettingsChanged()},label={Text(tr("Compétitions (séparées par des virgules)")))},modifier=Modifier.fillMaxWidth(),minLines=2)
+            Text(tr("$matchCount rencontre(s) enregistrée(s).")),color=Muted)
         }
         SettingsCard(appLabel("4. Notifications et rappels","4. الإشعارات والتذكيرات")){
             SettingSwitch("Activer les notifications",notifications){notifications=it;db.setBool("notifications",it)}
-            Text("Préférence enregistrée. La programmation des alertes Android sera ajoutée dans une évolution dédiée.",color=Muted,fontSize=11.sp)
-            Text("$trainingCount séance(s) d’entraînement.",color=Muted)
+            Text(tr("Préférence enregistrée. La programmation des alertes Android sera ajoutée dans une évolution dédiée.")),color=Muted,fontSize=11.sp)
+            Text(tr("$trainingCount séance(s) d’entraînement.")),color=Muted)
         }
         SettingsCard(appLabel("5. Sauvegarde et restauration","5. النسخ الاحتياطي والاستعادة")){
             SettingSwitch("Sauvegarde automatique locale",autoBackup){autoBackup=it;db.setBool("auto_backup",it);if(it)db.autoBackup()}
-            Text("La copie locale est actualisée lors de chaque enregistrement.",color=Muted,fontSize=11.sp)
-            Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text("Exporter la sauvegarde complète")}
+            Text(tr("La copie locale est actualisée lors de chaque enregistrement.")),color=Muted,fontSize=11.sp)
+            Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text(tr("Exporter la sauvegarde complète")))}
         }
         SettingsCard(appLabel("6. Sécurité","6. الأمان")){
             Text(if(db.pinHash().isBlank())"Aucun code PIN défini." else "Un code PIN est défini.",color=Muted)
-            Button(onClick={pinDialog=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Lock,null);Text("Définir / modifier le code PIN")}
-            if(db.pinHash().isNotBlank())OutlinedButton(onClick={db.setPin("")},modifier=Modifier.fillMaxWidth()){Text("Désactiver le code PIN")}
+            Button(onClick={pinDialog=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Lock,null);Text(tr("Définir / modifier le code PIN")))}
+            if(db.pinHash().isNotBlank())OutlinedButton(onClick={db.setPin("")},modifier=Modifier.fillMaxWidth()){Text(tr("Désactiver le code PIN")))}
         }
         SettingsCard(appLabel("7. Informations sur l’application","7. معلومات التطبيق")){
-            Text("Mon Assistant Football PRO • Version 1.0.0")
-            Text("Équipe : $team • Saison : $season",color=Muted)
-            Text("Concepteur : CHATOUK Omar",color=Muted)
-            Text("Application hors ligne • Données conservées sur cet appareil.",color=Muted,fontSize=11.sp)
+            Text(tr("Mon Assistant Football PRO • Version 1.0.0")))
+            Text(tr("Équipe : $team • Saison : $season")),color=Muted)
+            Text(tr("Concepteur : CHATOUK Omar")),color=Muted)
+            Text(tr("Application hors ligne • Données conservées sur cet appareil.")),color=Muted,fontSize=11.sp)
         }
     }
-    if(pinDialog)AlertDialog(onDismissRequest={pinDialog=false;pinValue="";pinConfirm=""},title={Text("Configurer le code PIN")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(pinValue,{pinValue=it.filter(Char::isDigit).take(8)},label={Text("PIN (4 à 8 chiffres)")});OutlinedTextField(pinConfirm,{pinConfirm=it.filter(Char::isDigit).take(8)},label={Text("Confirmer le PIN")})}},confirmButton={Button(onClick={if(pinValue.length in 4..8&&pinValue==pinConfirm){db.setPin(pinValue);pinDialog=false;pinValue="";pinConfirm=""}}){Text("Enregistrer")}},dismissButton={TextButton(onClick={pinDialog=false}){Text("Annuler")}})
+    if(pinDialog)AlertDialog(onDismissRequest={pinDialog=false;pinValue="";pinConfirm=""},title={Text(tr("Configurer le code PIN")))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){OutlinedTextField(pinValue,{pinValue=it.filter(Char::isDigit).take(8)},label={Text(tr("PIN (4 à 8 chiffres)")))});OutlinedTextField(pinConfirm,{pinConfirm=it.filter(Char::isDigit).take(8)},label={Text(tr("Confirmer le PIN")))})}},confirmButton={Button(onClick={if(pinValue.length in 4..8&&pinValue==pinConfirm){db.setPin(pinValue);pinDialog=false;pinValue="";pinConfirm=""}}){Text(tr("Enregistrer")))}},dismissButton={TextButton(onClick={pinDialog=false}){Text(tr("Annuler")))}})
 }
 @Composable private fun SettingsCard(title:String,content:@Composable ColumnScope.()->Unit){
     Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);content()}
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(tr(title),color=Gold,fontWeight=FontWeight.Bold);content()}
     }
 }
 @Composable private fun SettingSwitch(label:String,checked:Boolean,onChange:(Boolean)->Unit){
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontSize=13.sp);Switch(checked=checked,onCheckedChange=onChange)}
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),fontSize=13.sp);Switch(checked=checked,onCheckedChange=onChange)}
 }
 
 @Composable private fun PlayerDialog(initial:Player?,photoUri:String,categories:List<String>,positions:List<String>,pickPhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
@@ -382,15 +549,15 @@ fun FootballApp(context:Context){
                 PlayerAvatar(Player(name,category,position,number,phone,photoUri),66)
                 OutlinedButton(onClick=pickPhoto){Icon(Icons.Default.AddAPhoto,null);Text(if(photoUri.isBlank())"Ajouter une photo" else "Changer la photo")}
             }
-            OutlinedTextField(name,{name=it},label={Text("Nom et prénom")},singleLine=true)
-            Text("Catégorie")
+            OutlinedTextField(name,{name=it},label={Text(tr("Nom et prénom")))},singleLine=true)
+            Text(tr("Catégorie")))
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){(categories+listOf("Séniors, Vétérans")).distinct().forEach{FilterChip(selected=category==it,onClick={category=it},label={Text(it,fontSize=10.sp)})}}
             var open by remember{mutableStateOf(false)}
             Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(position);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){positions.forEach{DropdownMenuItem(text={Text(it)},onClick={position=it;open=false})}}}
-            OutlinedTextField(number,{number=it.filter(Char::isDigit).take(2)},label={Text("Numéro")},singleLine=true)
-            OutlinedTextField(phone,{phone=it},label={Text("Téléphone")},singleLine=true)
+            OutlinedTextField(number,{number=it.filter(Char::isDigit).take(2)},label={Text(tr("Numéro")))},singleLine=true)
+            OutlinedTextField(phone,{phone=it},label={Text(tr("Téléphone")))},singleLine=true)
         }
-    },confirmButton={Button(onClick={if(name.isNotBlank())save(Player(name.trim(),category,position,number,phone,photoUri))},enabled=name.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
+    },confirmButton={Button(onClick={if(name.isNotBlank())save(Player(name.trim(),category,position,number,phone,photoUri))},enabled=name.isNotBlank()){Text(tr("Enregistrer")))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler")))}})
 }
 
 @Composable private fun PlayerAvatar(player:Player,size:Int){
@@ -412,21 +579,21 @@ fun FootballApp(context:Context){
     val unassigned=selected.filterNot{isGoalkeeper(it)||isDefender(it)||isMidfielder(it)||isForward(it)}
     Column(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-            Text("TERRAIN • BAZOUL",color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
+            Text(tr("TERRAIN • BAZOUL")),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
             Text(formation,color=Gold,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
         }
-        Text("BUT ADVERSE",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
+        Text(tr("BUT ADVERSE")),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
         if(forwards.isNotEmpty())LineupRoleRow("ATTAQUE • AILIERS / ATTAQUANTS",forwards,mode)
         if(midfielders.isNotEmpty())LineupRoleRow("MILIEUX DE TERRAIN",midfielders,mode)
         if(defenders.isNotEmpty())LineupRoleRow("DÉFENSE • LATÉRAUX / DÉFENSEURS",defenders,mode)
         if(keepers.isNotEmpty())LineupRoleRow("GARDIEN(S)",keepers,mode)
         if(unassigned.isNotEmpty()){
-            Text("POSTE À PRÉCISER",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color(0xFFFFD18A),fontSize=8.sp,fontWeight=FontWeight.Bold)
+            Text(tr("POSTE À PRÉCISER")),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color(0xFFFFD18A),fontSize=8.sp,fontWeight=FontWeight.Bold)
             LineupRoleRow("JOUEURS NON CLASSÉS",unassigned,mode)
         }
-        if(selected.isEmpty())Text("Sélectionnez des joueurs pour afficher la composition.",color=Color.White,fontSize=12.sp)
-        Text("Les joueurs sont placés selon le poste indiqué dans leur fiche.",color=Color.White.copy(alpha=.65f),fontSize=9.sp)
-        Text("VOTRE BUT",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
+        if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition.")),color=Color.White,fontSize=12.sp)
+        Text(tr("Les joueurs sont placés selon le poste indiqué dans leur fiche.")),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+        Text(tr("VOTRE BUT")),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
     }
 }
 
@@ -442,7 +609,7 @@ fun FootballApp(context:Context){
 @Composable private fun LineupPlayer(player:Player,mode:String){
     Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.widthIn(min=58.dp,max=84.dp)){
         if(mode!="N°")PlayerAvatar(player,42) else Surface(color=Gold,shape=RoundedCornerShape(50)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text(player.number.ifBlank{"?"},color=Navy,fontWeight=FontWeight.ExtraBold)}}
-        if(mode!="Photo")Text("#"+player.number.ifBlank{"–"},color=Gold,fontWeight=FontWeight.Bold,fontSize=10.sp)
+        if(mode!="Photo")Text(tr("#"))+player.number.ifBlank{"–"},color=Gold,fontWeight=FontWeight.Bold,fontSize=10.sp)
         Text(player.name.substringBefore(" "),color=Color.White,fontSize=9.sp,maxLines=1)
         Text(player.position,color=Color.White.copy(alpha=.7f),fontSize=8.sp,maxLines=1)
     }
@@ -451,8 +618,8 @@ fun FootballApp(context:Context){
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun MatchDialog(competitions:List<String>,close:()->Unit,save:(MatchItem)->Unit){
     var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember(competitions){mutableStateOf(competitions.firstOrNull()?: "Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
-    AlertDialog(onDismissRequest=close,title={Text("Programmer une rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text("Équipe adverse")},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text("Lieu : "+venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text("Compétition : "+comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(it)},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
-    if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date du match")})}}
+    AlertDialog(onDismissRequest=close,title={Text(tr("Programmer une rencontre")))},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text(tr("Équipe adverse")))},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text(tr("Lieu : "))+venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text(tr("Compétition : "))+comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(it)},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text(tr("Enregistrer")))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler")))}})
+    if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text(tr("Valider")))}},dismissButton={TextButton(onClick={calendar=false}){Text(tr("Annuler")))}}){DatePicker(state=s,title={Text(tr("Date du match")))})}}
 }
 
 @Composable private fun ResultDialog(m:MatchItem,players:List<Player>,close:()->Unit,save:(MatchItem)->Unit){
@@ -461,23 +628,23 @@ fun FootballApp(context:Context){
     val goalCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parseScorerGoals(m.scorers))}}
     var notes by remember{mutableStateOf(m.notes)}
     val totalGoals=goalCounts.values.sum()
-    AlertDialog(onDismissRequest=close,title={Text("Résultat : "+m.opponent)},text={
+    AlertDialog(onDismissRequest=close,title={Text(tr("Résultat : "))+m.opponent)},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                OutlinedTextField(a,{a=it.filter(Char::isDigit).take(2)},label={Text("Buts Bazoul")},modifier=Modifier.weight(1f))
-                OutlinedTextField(b,{b=it.filter(Char::isDigit).take(2)},label={Text("Buts adverse")},modifier=Modifier.weight(1f))
+                OutlinedTextField(a,{a=it.filter(Char::isDigit).take(2)},label={Text(tr("Buts Bazoul")))},modifier=Modifier.weight(1f))
+                OutlinedTextField(b,{b=it.filter(Char::isDigit).take(2)},label={Text(tr("Buts adverse")))},modifier=Modifier.weight(1f))
             }
-            Text("CHOISIR LES BUTEURS",color=Gold,fontWeight=FontWeight.Bold,fontSize=11.sp)
-            Text("Sélectionnez les joueurs et indiquez le nombre de buts inscrits par chacun.",color=Muted,fontSize=11.sp)
+            Text(tr("CHOISIR LES BUTEURS")),color=Gold,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            Text(tr("Sélectionnez les joueurs et indiquez le nombre de buts inscrits par chacun.")),color=Muted,fontSize=11.sp)
             Column(Modifier.fillMaxWidth().heightIn(max=280.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                if(players.isEmpty())Text("Aucun joueur dans l’effectif. Ajoutez d’abord les joueurs dans la rubrique Effectif.",color=Muted,fontSize=12.sp)
+                if(players.isEmpty())Text(tr("Aucun joueur dans l’effectif. Ajoutez d’abord les joueurs dans la rubrique Effectif.")),color=Muted,fontSize=12.sp)
                 players.forEach{p->
                     val count=goalCounts[p.name]?:0
                     Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(horizontal=8.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){
                         PlayerAvatar(p,36)
                         Column(Modifier.weight(1f).padding(start=8.dp)){
                             Text(p.name,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                            Text("N° "+p.number+" • "+p.position,color=Muted,fontSize=10.sp)
+                            Text(tr("N° "))+p.number+" • "+p.position,color=Muted,fontSize=10.sp)
                         }
                         IconButton(enabled=count>0,onClick={if(count<=1)goalCounts.remove(p.name) else goalCounts[p.name]=count-1}){Icon(Icons.Default.Remove,null,tint=Gold)}
                         Text(count.toString(),color=if(count>0)Gold else Muted,fontWeight=FontWeight.Bold)
@@ -485,10 +652,10 @@ fun FootballApp(context:Context){
                     }
                 }
             }
-            Text("Total des buts attribués : "+totalGoals+(if(a.isNotBlank())" / "+a else ""),color=if(a.isNotBlank()&&totalGoals!=a.toIntOrNull())Color(0xFFFFC36B) else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-            OutlinedTextField(notes,{notes=it},label={Text("Cartons, remplacements, observations")},minLines=2)
+            Text(tr("Total des buts attribués : "))+totalGoals+(if(a.isNotBlank())" / "+a else ""),color=if(a.isNotBlank()&&totalGoals!=a.toIntOrNull())Color(0xFFFFC36B) else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+            OutlinedTextField(notes,{notes=it},label={Text(tr("Cartons, remplacements, observations")))},minLines=2)
         }
-    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes))},enabled=a.isNotBlank()&&b.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
+    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes))},enabled=a.isNotBlank()&&b.isNotBlank()){Text(tr("Enregistrer")))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler")))}})
 }
 
 private fun parseScorerGoals(raw:String):Map<String,Int>{
@@ -520,8 +687,8 @@ private fun scorerSummary(raw:String):String{
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun TrainingDialog(close:()->Unit,save:(Training)->Unit){
     var date by remember{mutableStateOf("")};var theme by remember{mutableStateOf("")};var place by remember{mutableStateOf("Stade de Bazoul")};var attendance by remember{mutableStateOf("")};var calendar by remember{mutableStateOf(false)}
-    AlertDialog(onDismissRequest=close,title={Text("Séance d'entraînement")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};OutlinedTextField(theme,{theme=it},label={Text("Thème de la séance")});OutlinedTextField(place,{place=it},label={Text("Lieu")});OutlinedTextField(attendance,{attendance=it},label={Text("Présents / absents")},minLines=2)}},confirmButton={Button(onClick={if(date.isNotBlank()&&theme.isNotBlank())save(Training(date,theme,place,attendance))},enabled=date.isNotBlank()&&theme.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
-    if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date de l'entraînement")})}}
+    AlertDialog(onDismissRequest=close,title={Text(tr("Séance d'entraînement")))},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};OutlinedTextField(theme,{theme=it},label={Text(tr("Thème de la séance")))});OutlinedTextField(place,{place=it},label={Text(tr("Lieu")))});OutlinedTextField(attendance,{attendance=it},label={Text(tr("Présents / absents")))},minLines=2)}},confirmButton={Button(onClick={if(date.isNotBlank()&&theme.isNotBlank())save(Training(date,theme,place,attendance))},enabled=date.isNotBlank()&&theme.isNotBlank()){Text(tr("Enregistrer")))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler")))}})
+    if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text(tr("Valider")))}},dismissButton={TextButton(onClick={calendar=false}){Text(tr("Annuler")))}}){DatePicker(state=s,title={Text(tr("Date de l'entraînement")))})}}
 }
 
 @Composable private fun Season(season:String,team:String){
@@ -531,23 +698,23 @@ private fun scorerSummary(raw:String):String{
                 Surface(color=Gold.copy(alpha=0.16f),shape=RoundedCornerShape(13.dp)){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Icon(Icons.Default.EmojiEvents,null,tint=Gold,modifier=Modifier.size(23.dp))}}
             }
             Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)){
-                Text("SAISON SPORTIVE",color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+                Text(tr("SAISON SPORTIVE")),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
                 Text(season.replace("–","—"),color=Color.White,fontSize=21.sp,fontWeight=FontWeight.ExtraBold)
-                Text("Football à 11 • "+team,color=Muted,fontSize=11.sp)
+                Text(tr("Football à 11 • "))+team,color=Muted,fontSize=11.sp)
             }
             Surface(color=Gold.copy(alpha=0.15f),shape=RoundedCornerShape(30.dp)){
-                Text("EN COURS",Modifier.padding(horizontal=10.dp,vertical=6.dp),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                Text(tr("EN COURS")),Modifier.padding(horizontal=10.dp,vertical=6.dp),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold)
             }
         }
     }
 }
 @Composable private fun StatsHeading(title:String){Row(Modifier.fillMaxWidth().padding(top=5.dp,bottom=1.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.width(3.dp).height(19.dp).background(Gold,RoundedCornerShape(3.dp)));Text(title,Modifier.padding(start=9.dp),fontSize=15.sp,fontWeight=FontWeight.Bold)}}
-@Composable private fun StatLine(label:String,value:String){Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Medium);Text(value,color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)}}
-@Composable private fun VenueStats(label:String,games:List<MatchItem>){val w=games.count{it.home>it.away};val d=games.count{it.home==it.away};val l=games.size-w-d;val gf=games.sumOf{it.home};val ga=games.sumOf{it.away};Column(verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f),fontWeight=FontWeight.Bold);Text(games.size.toString()+" match(s)",color=Muted,fontSize=10.sp)};if(games.isEmpty())Text("Aucun résultat enregistré.",color=Muted,fontSize=11.sp) else {Text(w.toString()+" victoire(s) • "+d+" nul(s) • "+l+" défaite(s)",color=Muted,fontSize=11.sp);Row(Modifier.fillMaxWidth().height(7.dp).background(Color(0xFF344457),RoundedCornerShape(20.dp))){if(w>0)Box(Modifier.weight(w.toFloat()).fillMaxHeight().background(Color(0xFF45B982)));if(d>0)Box(Modifier.weight(d.toFloat()).fillMaxHeight().background(Color(0xFFE0B65F)));if(l>0)Box(Modifier.weight(l.toFloat()).fillMaxHeight().background(Color(0xFFE07878)))};Text("Buts : "+gf+" marqués • "+ga+" encaissés • Différence : "+(if(gf-ga>0)"+" else "")+(gf-ga),color=Muted,fontSize=10.sp)}}}
+@Composable private fun StatLine(label:String,value:String){Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(10.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),color=Color.White,fontWeight=FontWeight.Medium);Text(value,color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)}}
+@Composable private fun VenueStats(label:String,games:List<MatchItem>){val w=games.count{it.home>it.away};val d=games.count{it.home==it.away};val l=games.size-w-d;val gf=games.sumOf{it.home};val ga=games.sumOf{it.away};Column(verticalArrangement=Arrangement.spacedBy(5.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),fontWeight=FontWeight.Bold);Text(games.size.toString()+" match(s)",color=Muted,fontSize=10.sp)};if(games.isEmpty())Text(tr("Aucun résultat enregistré.")),color=Muted,fontSize=11.sp) else {Text(w.toString()+" victoire(s) • "+d+" nul(s) • "+l+" défaite(s)",color=Muted,fontSize=11.sp);Row(Modifier.fillMaxWidth().height(7.dp).background(Color(0xFF344457),RoundedCornerShape(20.dp))){if(w>0)Box(Modifier.weight(w.toFloat()).fillMaxHeight().background(Color(0xFF45B982)));if(d>0)Box(Modifier.weight(d.toFloat()).fillMaxHeight().background(Color(0xFFE0B65F)));if(l>0)Box(Modifier.weight(l.toFloat()).fillMaxHeight().background(Color(0xFFE07878)))};Text(tr("Buts : "))+gf+" marqués • "+ga+" encaissés • Différence : "+(if(gf-ga>0)"+" else "")+(gf-ga),color=Muted,fontSize=10.sp)}}}
 @Composable private fun Metric(t:String,v:String,m:Modifier=Modifier){
     Card(m,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){
         Column(Modifier.padding(horizontal=12.dp,vertical=13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-            Text(t.uppercase(),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=0.7.sp)
+            Text(tr(t).uppercase(),color=Muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=0.7.sp)
             Text(v,color=Gold,fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
             Box(Modifier.fillMaxWidth().height(3.dp).background(Gold.copy(alpha=0.22f),RoundedCornerShape(4.dp)))
         }
@@ -558,9 +725,9 @@ private fun scorerSummary(raw:String):String{
         Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.width(3.dp).height(43.dp).background(Gold,RoundedCornerShape(4.dp)))
             Column(Modifier.weight(1f).padding(start=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                Text(t.uppercase(),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
-                Text(h,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
-                if(d.isNotBlank())Text(d,color=Muted,fontSize=11.sp,lineHeight=15.sp)
+                Text(tr(t).uppercase(),color=Gold,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
+                Text(tr(h),fontSize=15.sp,fontWeight=FontWeight.SemiBold)
+                if(d.isNotBlank())Text(tr(d),color=Muted,fontSize=11.sp,lineHeight=15.sp)
             }
         }
     }
