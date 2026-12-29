@@ -266,6 +266,9 @@ fun FootballApp(context:Context){
                 item{Text("SAISON SPORTIVE 2026–2027",color=Muted,fontSize=10.sp)}
             }
         }
+        if(!pinUnlocked){
+            AlertDialog(onDismissRequest={},title={Text("Code PIN de sécurité")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Saisissez votre code PIN pour accéder à l’application.");OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text("Code PIN")},singleLine=true);if(pinError)Text("Code PIN incorrect.",color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text("Déverrouiller")}})
+        }
         if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text("Confirmer la suppression")},text={Text("Voulez-vous vraiment supprimer : "+req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text("Supprimer")}},dismissButton={TextButton(onClick={deleteRequest=null}){Text("Annuler")}})}
         if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
             if(editingPlayerIndex in players.indices)players[editingPlayerIndex]=p else players.add(p)
