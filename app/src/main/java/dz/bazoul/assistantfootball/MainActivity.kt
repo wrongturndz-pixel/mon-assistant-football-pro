@@ -324,9 +324,9 @@ fun FootballApp(context:Context){
             OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
             OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
             Text(appLabel("Apparence","المظهر"),color=Gold)
-            Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it);onAppearanceChanged(it)},label={Text(it)})}}
+            Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it);onAppearanceChanged(it)},label={Text(if(AppLanguage=="العربية") if(it=="Clair") "فاتح" else "داكن" else it)})}}
             Text(appLabel("Langue","اللغة"),color=Gold)
-            Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it);onLanguageChanged(it)},label={Text(it)})}}
+            Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it);onLanguageChanged(it)},label={Text(if(AppLanguage=="العربية") if(it=="Français") "الفرنسية" else "العربية" else it)})}}
         }
         SettingsCard(appLabel("2. Gestion de l’effectif","2. إدارة اللاعبين")){
             OutlinedTextField(categories,{categories=it;db.setPref("categories",it);onSettingsChanged()},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
