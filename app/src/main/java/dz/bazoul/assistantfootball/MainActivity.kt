@@ -149,6 +149,7 @@ private fun AddPlayerDialog(onDismiss: () -> Unit, onSave: (Player) -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } })
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AddMatchDialog(onDismiss: () -> Unit, onSave: (MatchItem) -> Unit) {
     var opponent by remember { mutableStateOf("") }
