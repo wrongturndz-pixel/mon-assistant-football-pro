@@ -1,6 +1,11 @@
 package dz.bazoul.boufarfoot
 
 import android.os.Bundle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -27,6 +32,28 @@ private val Mint = Color(0xFFE9F5EF)
 private val Ink = Color(0xFF172A25)
 private val Muted = Color(0xFF71827B)
 private val Canvas = Color(0xFFF5F8F6)
+private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
+private const val SUPABASE_KEY = "sb_publishable_BSys4B3KJdFPsVcPz5iuQA_Uaz8rpnD"
+private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?)
+private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
+    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals&is_published=eq.true&order=match_date.asc")
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 12000
+        readTimeout = 12000
+        setRequestProperty("apikey", SUPABASE_KEY)
+        setRequestProperty("Authorization", "Bearer $SUPABASE_KEY")
+        setRequestProperty("Accept", "application/json")
+    }
+    try {
+        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        val array = JSONArray(body)
+        (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"))
+        }
+    } finally { connection.disconnect() }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +66,14 @@ class MainActivity : ComponentActivity() {
 private fun BoufaraApp() {
     var arabic by remember { mutableStateOf(false) }
     var selected by remember { mutableIntStateOf(0) }
+    var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try { matches = loadPublicMatches(); loadError = false }
+        catch (_: Exception) { loadError = true }
+        finally { loading = false }
+    }
     CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Canvas, surface = Color.White, onPrimary = Color.White, onBackground = Ink, onSurface = Ink)) {
             Scaffold(
@@ -80,8 +115,11 @@ private fun BoufaraApp() {
                     if (selected == 0) {
                         item { SectionTitle(if (arabic) "آخر المستجدات" else "À LA UNE", if (arabic) "أخبار الفريق" else "Les informations du club") }
                         item { PublicCard(Icons.Filled.Campaign, if (arabic) "لا توجد أخبار منشورة حاليًا" else "Aucune actualité publiée pour le moment", if (arabic) "ستظهر هنا الإعلانات والأخبار التي ينشرها المسؤول." else "Les annonces validées par l'administration apparaîtront ici.") }
-                        item { SectionTitle(if (arabic) "الموعد القادم" else "PROCHAIN RENDEZ-VOUS", if (arabic) "المباريات القادمة" else "Le prochain match") }
-                        item { PublicCard(Icons.Filled.SportsSoccer, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباراة القادمة بعد نشرها." else "Le prochain match apparaîtra ici dès sa publication.") }
+                        item { SectionTitle(if (arabic) "المباريات المنشورة" else "CALENDRIER PUBLIC", if (arabic) "المباريات القادمة والنتائج" else "Rencontres validées par le club") }
+                        if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل المباريات" else "Chargement des rencontres…", if (arabic) "يرجى الانتظار" else "Connexion à l'espace public.") }
+                        else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Connexion indisponible", if (arabic) "تحقق من اتصال الإنترنت ثم أعد فتح التطبيق." else "Vérifiez votre connexion Internet puis relancez l'application.") }
+                        else if (matches.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباريات التي يوافق المسؤول على نشرها." else "Les matchs apparaîtront ici après validation de leur publication dans Admin.") }
+                        else items(matches) { match -> MatchPublicCard(match, arabic) }
                     } else {
                         val title = when (selected) {
                             1 -> if (arabic) "المباريات والنتائج" else "Matchs et résultats"
@@ -89,7 +127,8 @@ private fun BoufaraApp() {
                             else -> if (arabic) "أخبار وإعلانات الفريق" else "Actualités et annonces"
                         }
                         item { SectionTitle(title, if (arabic) "معلومات ينشرها مسؤولو الفريق" else "Informations publiées par l'administration") }
-                        item { PublicCard(if (selected == 2) Icons.Filled.Groups else Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
+                        if (selected == 1 && matches.isNotEmpty()) items(matches) { match -> MatchPublicCard(match, arabic) }
+                        else item { PublicCard(if (selected == 2) Icons.Filled.Groups else Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
                     }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -122,6 +161,20 @@ private fun PublicCard(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
                 Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
             }
+        }
+    }
+}
+@Composable
+private fun MatchPublicCard(match: PublicMatch, arabic: Boolean) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(if (arabic) "باعزول • ${match.venue}" else "BAZOUL • ${match.venue.uppercase()}", color = Green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(if (arabic) "باعزول" else "Bazoul", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(if (match.home != null && match.away != null) "${match.home} – ${match.away}" else "VS", color = Green, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text(match.opponent, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text("${match.date} • ${match.competition}", color = Muted, fontSize = 12.sp)
         }
     }
 }
