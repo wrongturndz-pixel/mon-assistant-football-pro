@@ -2,27 +2,23 @@
 
 Application Android de gestion de l'équipe **Séniors et vétérans de Bazoul** — saison 2026–2027.
 
-## Objectif
-Application personnelle de gestion du football à 11, utilisable hors ligne et conçue pour accueillir une synchronisation en ligne ultérieure.
-
-## Modules prévus
-- Tableau de bord
-- Effectif et fiches joueurs
-- Calendrier et programmation des matchs
-- Convocations, titulaires, remplaçants et capitaine
-- Résultats, buteurs, cartons et remplacements
-- Entraînements et présences
-- Statistiques et historique des saisons
-- Sauvegarde et synchronisation
+## Fonctionnalités
+- Gestion de l'effectif et fiches joueurs avec photos
+- Programmation des matchs, saisie des résultats et sélection des buteurs
+- Convocations et aperçu des compositions tactiques
+- Suivi des entraînements
+- Statistiques sportives et export CSV
+- Paramètres locaux : identité de l'équipe, saison, listes personnalisables, langue et apparence préférées
+- Protection par code PIN (PIN haché avant stockage)
+- Export de sauvegarde JSON et copie automatique locale après les enregistrements
 
 ## Technologies
 - Kotlin et Jetpack Compose
-- Android Gradle Plugin
-- Room (prévu pour la persistance locale)
-- Supabase (prévu pour la synchronisation)
+- Stockage local Android (SharedPreferences)
 - GitHub Actions pour compiler l'APK
 
-## Compiler
-Le workflow GitHub Actions **Build Android APK** compile l'application et publie l'APK comme artefact à chaque push sur `main`.
+## Compilation
+Le workflow GitHub Actions **Build Android APK** compile l'APK debug à chaque push sur `main`. L'artefact est disponible dans l'onglet Actions après réussite du workflow.
 
-> Première version de démarrage : l'interface et la structure initiale sont en place. Les modules métier et la synchronisation seront ajoutés progressivement.
+## Remarques
+Les préférences de langue et d'apparence sont enregistrées localement. La traduction complète de toutes les vues, le changement visuel intégral clair/sombre, la restauration depuis un fichier et la programmation effective des notifications Android restent à finaliser.
