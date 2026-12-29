@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import coil.compose.AsyncImage
 import org.json.JSONArray
 import org.json.JSONObject
@@ -39,10 +41,16 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private val Navy = Color(0xFF101C2C)
+private val DarkNavy = Color(0xFF101C2C)
+private val DarkPanel = Color(0xFF1A2A3D)
+private val LightNavy = Color(0xFFF2F5F9)
+private val LightPanel = Color(0xFFFFFFFF)
+private var Navy by mutableStateOf(DarkNavy)
 private val Gold = Color(0xFFD8AD57)
-private val Panel = Color(0xFF1A2A3D)
-private val Muted = Color(0xFF9EADBD)
+private var Panel by mutableStateOf(DarkPanel)
+private var Muted by mutableStateOf(Color(0xFF9EADBD))
+private var AppLanguage by mutableStateOf("Français")
+private fun appLabel(fr:String, ar:String):String = if(AppLanguage=="العربية") ar else fr
 private const val CREATOR_PHOTO_B64 = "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"
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
@@ -82,6 +90,15 @@ fun FootballApp(context:Context){
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
     val callups=remember{db.callups()}
     var tab by remember{mutableStateOf("Accueil")}
+    var appAppearance by remember{mutableStateOf(db.pref("appearance","Sombre"))}
+    var appLanguage by remember{mutableStateOf(db.pref("language","Français"))}
+    SideEffect {
+        AppLanguage=appLanguage
+        val light=appAppearance=="Clair"
+        Navy=if(light) LightNavy else DarkNavy
+        Panel=if(light) LightPanel else DarkPanel
+        Muted=if(light) Color(0xFF5D6B7A) else Color(0xFF9EADBD)
+    }
     var teamName by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
     var seasonName by remember{mutableStateOf(db.pref("season","2026–2027"))}
     var playerCategories by remember{mutableStateOf(db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()})}
@@ -108,10 +125,11 @@ fun FootballApp(context:Context){
     val wins=played.count{it.home>it.away}
     val draws=played.count{it.home==it.away}
     val losses=played.size-wins-draws
-    MaterialTheme(colorScheme=darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=Color.White,onSurface=Color.White)){
+    CompositionLocalProvider(LocalLayoutDirection provides if(appLanguage=="العربية") LayoutDirection.Rtl else LayoutDirection.Ltr) {
+    MaterialTheme(colorScheme=if(appAppearance=="Clair") lightColorScheme(primary=Color(0xFF9A6A16),background=Navy,surface=Panel,onPrimary=Color.White,onBackground=Color(0xFF172334),onSurface=Color(0xFF172334)) else darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=Color.White,onSurface=Color.White)){
         Scaffold(containerColor=Navy,bottomBar={
             NavigationBar(containerColor=Panel){
-                listOf("Accueil" to Icons.Default.Dashboard,"Effectif" to Icons.Default.Groups,"Matchs" to Icons.Default.SportsSoccer,"Convocations" to Icons.Default.Assignment,"Entraînements" to Icons.Default.FitnessCenter,"Stats" to Icons.Default.BarChart).forEach{(name,ic)->
+                listOf(appLabel("Accueil","الرئيسية") to Icons.Default.Dashboard,appLabel("Effectif","التشكيلة") to Icons.Default.Groups,appLabel("Matchs","المباريات") to Icons.Default.SportsSoccer,appLabel("Convocations","الاستدعاءات") to Icons.Default.Assignment,appLabel("Entraînements","التدريبات") to Icons.Default.FitnessCenter,appLabel("Stats","الإحصائيات") to Icons.Default.BarChart).forEach{(name,ic)->
                     NavigationBarItem(selected=tab==name,onClick={tab=name},icon={Icon(ic,null)},label={Text(name,fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Gold,selectedTextColor=Gold,indicatorColor=Navy,unselectedIconColor=Muted,unselectedTextColor=Muted))
                 }
             }
@@ -134,7 +152,7 @@ fun FootballApp(context:Context){
                 item{Season(seasonName,teamName)}
                 when(tab){
                     "Accueil"->{
-                        item{Text("Tableau de bord",fontSize=20.sp,fontWeight=FontWeight.Bold)}
+                        item{Text(appLabel("Tableau de bord","لوحة التحكم"),fontSize=20.sp,fontWeight=FontWeight.Bold)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Joueurs",players.size.toString(),Modifier.weight(1f));Metric("Matchs",matches.size.toString(),Modifier.weight(1f));Metric("Séances",trainings.size.toString(),Modifier.weight(1f))}}
                         item{PanelCard("PROCHAINS MATCHS",matches.count{it.home<0}.toString()+" rencontre(s) programmée(s)","Calendrier de la saison "+seasonName)}
                         items(matches.filter{it.home<0}.sortedBy{runCatching{SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).parse(it.date)?.time?:Long.MAX_VALUE}.getOrDefault(Long.MAX_VALUE)}){m->
@@ -149,7 +167,7 @@ fun FootballApp(context:Context){
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
-                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
+                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size,onAppearanceChanged={appAppearance=it},onLanguageChanged={appLanguage=it}){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
@@ -283,10 +301,11 @@ fun FootballApp(context:Context){
         if(trainingDialog)TrainingDialog({trainingDialog=false}){trainings.add(it);save();trainingDialog=false}
         if(resultAt in matches.indices)ResultDialog(matches[resultAt],players,{resultAt=-1}){matches[resultAt]=it;save();resultAt=-1}
     }
+    }
 }
 
 
-@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int,onSettingsChanged:()->Unit){
+@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int,onAppearanceChanged:(String)->Unit,onLanguageChanged:(String)->Unit,onSettingsChanged:()->Unit){
     var team by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
     var season by remember{mutableStateOf(db.pref("season","2026–2027"))}
     var language by remember{mutableStateOf(db.pref("language","Français"))}
@@ -300,40 +319,40 @@ fun FootballApp(context:Context){
     var positions by remember{mutableStateOf(db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant"))}
     var categories by remember{mutableStateOf(db.pref("categories","Séniors,Vétérans,Séniors et vétérans"))}
     Column(verticalArrangement=Arrangement.spacedBy(11.dp)){
-        Text("PARAMÈTRES",color=Gold,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
-        SettingsCard("1. Paramètres généraux"){
+        Text(appLabel("PARAMÈTRES","الإعدادات"),color=Gold,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+        SettingsCard(appLabel("1. Paramètres généraux","1. الإعدادات العامة")){
             OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text("Nom de l’équipe")},modifier=Modifier.fillMaxWidth())
             OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text("Saison sportive")},modifier=Modifier.fillMaxWidth())
-            Text("Apparence",color=Gold)
-            Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it)},label={Text(it)})}}
-            Text("Langue",color=Gold)
-            Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it)},label={Text(it)})}}
+            Text(appLabel("Apparence","المظهر"),color=Gold)
+            Row{listOf("Clair","Sombre").forEach{FilterChip(selected=appearance==it,onClick={appearance=it;db.setPref("appearance",it);onAppearanceChanged(it)},label={Text(it)})}}
+            Text(appLabel("Langue","اللغة"),color=Gold)
+            Row{listOf("Français","العربية").forEach{FilterChip(selected=language==it,onClick={language=it;db.setPref("language",it);onLanguageChanged(it)},label={Text(it)})}}
         }
-        SettingsCard("2. Gestion de l’effectif"){
+        SettingsCard(appLabel("2. Gestion de l’effectif","2. إدارة اللاعبين")){
             OutlinedTextField(categories,{categories=it;db.setPref("categories",it);onSettingsChanged()},label={Text("Catégories (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
             OutlinedTextField(positions,{positions=it;db.setPref("positions",it);onSettingsChanged()},label={Text("Postes (séparés par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
             Text("$playerCount joueur(s) enregistré(s).",color=Muted)
         }
-        SettingsCard("3. Compétitions et matchs"){
+        SettingsCard(appLabel("3. Compétitions et matchs","3. البطولات والمباريات")){
             OutlinedTextField(competitions,{competitions=it;db.setPref("competitions",it);onSettingsChanged()},label={Text("Compétitions (séparées par des virgules)")},modifier=Modifier.fillMaxWidth(),minLines=2)
             Text("$matchCount rencontre(s) enregistrée(s).",color=Muted)
         }
-        SettingsCard("4. Notifications et rappels"){
+        SettingsCard(appLabel("4. Notifications et rappels","4. الإشعارات والتذكيرات")){
             SettingSwitch("Activer les notifications",notifications){notifications=it;db.setBool("notifications",it)}
             Text("Préférence enregistrée. La programmation des alertes Android sera ajoutée dans une évolution dédiée.",color=Muted,fontSize=11.sp)
             Text("$trainingCount séance(s) d’entraînement.",color=Muted)
         }
-        SettingsCard("5. Sauvegarde et restauration"){
+        SettingsCard(appLabel("5. Sauvegarde et restauration","5. النسخ الاحتياطي والاستعادة")){
             SettingSwitch("Sauvegarde automatique locale",autoBackup){autoBackup=it;db.setBool("auto_backup",it);if(it)db.autoBackup()}
             Text("La copie locale est actualisée lors de chaque enregistrement.",color=Muted,fontSize=11.sp)
             Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text("Exporter la sauvegarde complète")}
         }
-        SettingsCard("6. Sécurité"){
+        SettingsCard(appLabel("6. Sécurité","6. الأمان")){
             Text(if(db.pinHash().isBlank())"Aucun code PIN défini." else "Un code PIN est défini.",color=Muted)
             Button(onClick={pinDialog=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Lock,null);Text("Définir / modifier le code PIN")}
             if(db.pinHash().isNotBlank())OutlinedButton(onClick={db.setPin("")},modifier=Modifier.fillMaxWidth()){Text("Désactiver le code PIN")}
         }
-        SettingsCard("7. Informations sur l’application"){
+        SettingsCard(appLabel("7. Informations sur l’application","7. معلومات التطبيق")){
             Text("Mon Assistant Football PRO • Version 1.0.0")
             Text("Équipe : $team • Saison : $season",color=Muted)
             Text("Concepteur : CHATOUK Omar",color=Muted)
