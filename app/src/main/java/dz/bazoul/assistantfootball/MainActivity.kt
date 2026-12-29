@@ -226,26 +226,50 @@ fun FootballApp(context:Context){
 }
 
 @Composable private fun LineupPreview(selected:List<Player>,formation:String,mode:String){
-    val counts=formation.split("-").mapNotNull{it.toIntOrNull()}
-    val keeper=selected.firstOrNull()
-    val outfield=selected.drop(1)
-    Column(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-        Text("BAZOUL",color=Color.White.copy(alpha=.75f),fontSize=9.sp,fontWeight=FontWeight.Bold)
-        if(keeper!=null)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){LineupPlayer(keeper,mode)}
-        var offset=0
-        counts.forEach{count->
-            val line=outfield.drop(offset).take(count);offset+=count
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){line.forEach{LineupPlayer(it,mode)}}
+    fun isGoalkeeper(p:Player)=p.position.contains("gardien",ignoreCase=true)
+    fun isDefender(p:Player)=p.position.contains("défenseur",true)||p.position.contains("defenseur",true)||p.position.contains("latéral",true)||p.position.contains("lateral",true)
+    fun isMidfielder(p:Player)=p.position.contains("milieu",true)
+    fun isForward(p:Player)=p.position.contains("ailier",true)||p.position.contains("attaquant",true)
+    val keepers=selected.filter(::isGoalkeeper)
+    val defenders=selected.filter(::isDefender)
+    val midfielders=selected.filter(::isMidfielder)
+    val forwards=selected.filter(::isForward)
+    val unassigned=selected.filterNot{isGoalkeeper(it)||isDefender(it)||isMidfielder(it)||isForward(it)}
+    Column(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+            Text("TERRAIN • BAZOUL",color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
+            Text(formation,color=Gold,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
+        }
+        Text("BUT ADVERSE",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
+        if(forwards.isNotEmpty())LineupRoleRow("ATTAQUE • AILIERS / ATTAQUANTS",forwards,mode)
+        if(midfielders.isNotEmpty())LineupRoleRow("MILIEUX DE TERRAIN",midfielders,mode)
+        if(defenders.isNotEmpty())LineupRoleRow("DÉFENSE • LATÉRAUX / DÉFENSEURS",defenders,mode)
+        if(keepers.isNotEmpty())LineupRoleRow("GARDIEN(S)",keepers,mode)
+        if(unassigned.isNotEmpty()){
+            Text("POSTE À PRÉCISER",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color(0xFFFFD18A),fontSize=8.sp,fontWeight=FontWeight.Bold)
+            LineupRoleRow("JOUEURS NON CLASSÉS",unassigned,mode)
         }
         if(selected.isEmpty())Text("Sélectionnez des joueurs pour afficher la composition.",color=Color.White,fontSize=12.sp)
+        Text("Les joueurs sont placés selon le poste indiqué dans leur fiche.",color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+        Text("VOTRE BUT",modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
+    }
+}
+
+@Composable private fun LineupRoleRow(label:String,players:List<Player>,mode:String){
+    Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Text(label,modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.7f),fontSize=8.sp,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(10.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+            players.forEach{LineupPlayer(it,mode)}
+        }
     }
 }
 
 @Composable private fun LineupPlayer(player:Player,mode:String){
-    Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.widthIn(min=54.dp,max=82.dp)){
+    Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.widthIn(min=58.dp,max=84.dp)){
         if(mode!="N°")PlayerAvatar(player,42) else Surface(color=Gold,shape=RoundedCornerShape(50)){Box(Modifier.size(42.dp),contentAlignment=Alignment.Center){Text(player.number.ifBlank{"?"},color=Navy,fontWeight=FontWeight.ExtraBold)}}
         if(mode!="Photo")Text("#"+player.number.ifBlank{"–"},color=Gold,fontWeight=FontWeight.Bold,fontSize=10.sp)
         Text(player.name.substringBefore(" "),color=Color.White,fontSize=9.sp,maxLines=1)
+        Text(player.position,color=Color.White.copy(alpha=.7f),fontSize=8.sp,maxLines=1)
     }
 }
 
