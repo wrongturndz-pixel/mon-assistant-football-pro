@@ -82,12 +82,11 @@ fun FootballApp(context:Context){
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
     val callups=remember{db.callups()}
     var tab by remember{mutableStateOf("Accueil")}
-    var settingsRefresh by remember{mutableIntStateOf(0)}
-    val teamName=db.pref("team_name","Séniors et vétérans de Bazoul")
-    val seasonName=db.pref("season","2026–2027")
-    val playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()}
-    val playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()}
-    val matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}
+    var teamName by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
+    var seasonName by remember{mutableStateOf(db.pref("season","2026–2027"))}
+    var playerCategories by remember{mutableStateOf(db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()})}
+    var playerPositions by remember{mutableStateOf(db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()})}
+    var matchCompetitions by remember{mutableStateOf(db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()})}
     var playerDialog by remember{mutableStateOf(false)}
     var editingPlayerIndex by remember{mutableIntStateOf(-1)}
     var selectedPhotoUri by remember{mutableStateOf("")}
@@ -150,7 +149,7 @@ fun FootballApp(context:Context){
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
-                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size){settingsRefresh++}} }
+                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
@@ -432,7 +431,7 @@ fun FootballApp(context:Context){
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun MatchDialog(competitions:List<String>,close:()->Unit,save:(MatchItem)->Unit){
-    var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember{mutableStateOf("Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
+    var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember(competitions){mutableStateOf(competitions.firstOrNull()?: "Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
     AlertDialog(onDismissRequest=close,title={Text("Programmer une rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text("Équipe adverse")},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())"Choisir la date" else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text("Lieu : "+venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text("Compétition : "+comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(it)},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date du match")})}}
 }
