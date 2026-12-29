@@ -364,7 +364,8 @@ fun FootballApp(context:Context){
                         item{PanelCard("BILAN SPORTIF",wins.toString()+" victoire(s) • "+draws+" nul(s) • "+losses+" défaite(s)","Sur "+played.size+" match(s) avec résultat saisi.")}
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
-                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size,onAppearanceChanged={value->val light=value=="Clair";Navy=if(light)LightNavy else DarkNavy;Panel=if(light)LightPanel else DarkPanel;Muted=if(light)Color(0xFF596879) else Color(0xFF9EADBD);PrimaryText=if(light)Color(0xFF172334) else Color(0xFFF7F9FC);Accent=if(light)Color(0xFF855500) else BaseGold;appAppearance=value},onLanguageChanged={appLanguage=it}){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
+                    "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size,onOpenCloud={tab="Espace en ligne"},onAppearanceChanged={value->val light=value=="Clair";Navy=if(light)LightNavy else DarkNavy;Panel=if(light)LightPanel else DarkPanel;Muted=if(light)Color(0xFF596879) else Color(0xFF9EADBD);PrimaryText=if(light)Color(0xFF172334) else Color(0xFFF7F9FC);Accent=if(light)Color(0xFF855500) else BaseGold;appAppearance=value},onLanguageChanged={appLanguage=it}){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
+                    "Espace en ligne"->{ item{CloudAccessPanel()} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
@@ -502,7 +503,7 @@ fun FootballApp(context:Context){
 }
 
 
-@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int,onAppearanceChanged:(String)->Unit,onLanguageChanged:(String)->Unit,onSettingsChanged:()->Unit){
+@Composable private fun SettingsPanel(context:Context,db:Store,playerCount:Int,matchCount:Int,trainingCount:Int,onOpenCloud:()->Unit,onAppearanceChanged:(String)->Unit,onLanguageChanged:(String)->Unit,onSettingsChanged:()->Unit){
     var team by remember{mutableStateOf(db.pref("team_name","Séniors et vétérans de Bazoul"))}
     var season by remember{mutableStateOf(db.pref("season","2026–2027"))}
     var language by remember{mutableStateOf(db.pref("language","Français"))}
@@ -517,6 +518,7 @@ fun FootballApp(context:Context){
     var categories by remember{mutableStateOf(db.pref("categories","Séniors,Vétérans,Séniors et vétérans"))}
     Column(verticalArrangement=Arrangement.spacedBy(11.dp)){
         Text(appLabel("PARAMÈTRES","الإعدادات"),color=Accent,fontSize=20.sp,fontWeight=FontWeight.ExtraBold)
+        Button(onClick=onOpenCloud,modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Cloud,null);Spacer(Modifier.width(8.dp));Text("Accéder à l'espace en ligne")}
         SettingsCard(appLabel("1. Paramètres généraux","1. الإعدادات العامة")){
             OutlinedTextField(team,{team=it;db.setPref("team_name",it);onSettingsChanged()},label={Text(tr("Nom de l’équipe"))},modifier=Modifier.fillMaxWidth())
             OutlinedTextField(season,{season=it;db.setPref("season",it);onSettingsChanged()},label={Text(tr("Saison sportive"))},modifier=Modifier.fillMaxWidth())
