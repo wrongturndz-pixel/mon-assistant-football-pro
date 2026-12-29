@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MonAssistantFootballPRO"
-include(":app")
+include(":app", ":public-app")
