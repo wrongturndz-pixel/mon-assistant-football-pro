@@ -129,8 +129,8 @@ fun FootballApp(context:Context){
     MaterialTheme(colorScheme=if(appAppearance=="Clair") lightColorScheme(primary=Color(0xFF9A6A16),background=Navy,surface=Panel,onPrimary=Color.White,onBackground=Color(0xFF172334),onSurface=Color(0xFF172334)) else darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=Color.White,onSurface=Color.White)){
         Scaffold(containerColor=Navy,bottomBar={
             NavigationBar(containerColor=Panel){
-                listOf(appLabel("Accueil","الرئيسية") to Icons.Default.Dashboard,appLabel("Effectif","التشكيلة") to Icons.Default.Groups,appLabel("Matchs","المباريات") to Icons.Default.SportsSoccer,appLabel("Convocations","الاستدعاءات") to Icons.Default.Assignment,appLabel("Entraînements","التدريبات") to Icons.Default.FitnessCenter,appLabel("Stats","الإحصائيات") to Icons.Default.BarChart).forEach{(name,ic)->
-                    NavigationBarItem(selected=tab==name,onClick={tab=name},icon={Icon(ic,null)},label={Text(name,fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Gold,selectedTextColor=Gold,indicatorColor=Navy,unselectedIconColor=Muted,unselectedTextColor=Muted))
+                listOf("Accueil" to Icons.Default.Dashboard,"Effectif" to Icons.Default.Groups,"Matchs" to Icons.Default.SportsSoccer,"Convocations" to Icons.Default.Assignment,"Entraînements" to Icons.Default.FitnessCenter,"Stats" to Icons.Default.BarChart).forEach{(name,ic)->
+                    NavigationBarItem(selected=tab==name,onClick={tab=name},icon={Icon(ic,null)},label={Text(when(name){"Accueil"->appLabel("Accueil","الرئيسية");"Effectif"->appLabel("Effectif","التشكيلة");"Matchs"->appLabel("Matchs","المباريات");"Convocations"->appLabel("Convocations","الاستدعاءات");"Entraînements"->appLabel("Entraînements","التدريبات");else->appLabel("Stats","الإحصائيات")},fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(selectedIconColor=Gold,selectedTextColor=Gold,indicatorColor=Navy,unselectedIconColor=Muted,unselectedTextColor=Muted))
                 }
             }
         }){pad->
