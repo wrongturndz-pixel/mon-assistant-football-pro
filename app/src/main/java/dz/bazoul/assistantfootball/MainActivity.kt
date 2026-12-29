@@ -306,10 +306,67 @@ fun FootballApp(context:Context){
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text("Valider")}},dismissButton={TextButton(onClick={calendar=false}){Text("Annuler")}}){DatePicker(state=s,title={Text("Date du match")})}}
 }
 
-@Composable private fun ResultDialog(m:MatchItem,close:()->Unit,save:(MatchItem)->Unit){
-    var a by remember{mutableStateOf(if(m.home<0)"" else m.home.toString())};var b by remember{mutableStateOf(if(m.away<0)"" else m.away.toString())};var scorers by remember{mutableStateOf(m.scorers)};var notes by remember{mutableStateOf(m.notes)}
-    AlertDialog(onDismissRequest=close,title={Text("Résultat : "+m.opponent)},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){OutlinedTextField(a,{a=it.filter(Char::isDigit).take(2)},label={Text("Buts Bazoul")},modifier=Modifier.weight(1f));OutlinedTextField(b,{b=it.filter(Char::isDigit).take(2)},label={Text("Buts adverse")},modifier=Modifier.weight(1f))};OutlinedTextField(scorers,{scorers=it},label={Text("Buteurs")});OutlinedTextField(notes,{notes=it},label={Text("Cartons, remplacements, observations")},minLines=2)}},confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=scorers,notes=notes))},enabled=a.isNotBlank()&&b.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
+@Composable private fun ResultDialog(m:MatchItem,players:List<Player>,close:()->Unit,save:(MatchItem)->Unit){
+    var a by remember{mutableStateOf(if(m.home<0)"" else m.home.toString())}
+    var b by remember{mutableStateOf(if(m.away<0)"" else m.away.toString())}
+    val goalCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parseScorerGoals(m.scorers))}}
+    var notes by remember{mutableStateOf(m.notes)}
+    val totalGoals=goalCounts.values.sum()
+    AlertDialog(onDismissRequest=close,title={Text("Résultat : "+m.opponent)},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                OutlinedTextField(a,{a=it.filter(Char::isDigit).take(2)},label={Text("Buts Bazoul")},modifier=Modifier.weight(1f))
+                OutlinedTextField(b,{b=it.filter(Char::isDigit).take(2)},label={Text("Buts adverse")},modifier=Modifier.weight(1f))
+            }
+            Text("CHOISIR LES BUTEURS",color=Gold,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            Text("Sélectionnez les joueurs et indiquez le nombre de buts inscrits par chacun.",color=Muted,fontSize=11.sp)
+            Column(Modifier.fillMaxWidth().heightIn(max=280.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                if(players.isEmpty())Text("Aucun joueur dans l’effectif. Ajoutez d’abord les joueurs dans la rubrique Effectif.",color=Muted,fontSize=12.sp)
+                players.forEach{p->
+                    val count=goalCounts[p.name]?:0
+                    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(horizontal=8.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){
+                        PlayerAvatar(p,36)
+                        Column(Modifier.weight(1f).padding(start=8.dp)){
+                            Text(p.name,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                            Text("N° "+p.number+" • "+p.position,color=Muted,fontSize=10.sp)
+                        }
+                        IconButton(enabled=count>0,onClick={if(count<=1)goalCounts.remove(p.name) else goalCounts[p.name]=count-1}){Icon(Icons.Default.Remove,null,tint=Gold)}
+                        Text(count.toString(),color=if(count>0)Gold else Muted,fontWeight=FontWeight.Bold)
+                        IconButton(onClick={goalCounts[p.name]=count+1}){Icon(Icons.Default.Add,null,tint=Gold)}
+                    }
+                }
+            }
+            Text("Total des buts attribués : "+totalGoals+(if(a.isNotBlank())" / "+a else ""),color=if(a.isNotBlank()&&totalGoals!=a.toIntOrNull())Color(0xFFFFC36B) else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
+            OutlinedTextField(notes,{notes=it},label={Text("Cartons, remplacements, observations")},minLines=2)
+        }
+    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes))},enabled=a.isNotBlank()&&b.isNotBlank()){Text("Enregistrer")}},dismissButton={TextButton(onClick=close){Text("Annuler")}})
 }
+
+private fun parseScorerGoals(raw:String):Map<String,Int>{
+    if(raw.isBlank())return emptyMap()
+    return runCatching{
+        val arr=JSONArray(raw)
+        buildMap{
+            for(i in 0 until arr.length()){
+                val o=arr.optJSONObject(i)?:continue
+                val name=o.optString("name")
+                val goals=o.optInt("goals",0)
+                if(name.isNotBlank()&&goals>0)put(name,goals)
+            }
+        }
+    }.getOrElse{emptyMap()}
+}
+private fun encodeScorerGoals(counts:Map<String,Int>):String{
+    val arr=JSONArray()
+    counts.filterValues{it>0}.forEach{(name,count)->arr.put(JSONObject().put("name",name).put("goals",count))}
+    return arr.toString()
+}
+private fun scorerSummary(raw:String):String{
+    val parsed=parseScorerGoals(raw)
+    if(parsed.isNotEmpty())return parsed.entries.joinToString(", "){it.key+(if(it.value>1)" (${it.value})" else "")}
+    return raw
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun TrainingDialog(close:()->Unit,save:(Training)->Unit){
