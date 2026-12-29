@@ -20,6 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private val Navy = Color(0xFF101C2C)
 private val Gold = Color(0xFFD8AD57)
@@ -147,14 +151,58 @@ private fun AddPlayerDialog(onDismiss: () -> Unit, onSave: (Player) -> Unit) {
 
 @Composable
 private fun AddMatchDialog(onDismiss: () -> Unit, onSave: (MatchItem) -> Unit) {
-    var opponent by remember { mutableStateOf("") }; var date by remember { mutableStateOf("") }; var venue by remember { mutableStateOf("") }
+    var opponent by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var venue by remember { mutableStateOf("Domicile") }
+    var showCalendar by remember { mutableStateOf(false) }
+    var venueExpanded by remember { mutableStateOf(false) }
+
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Programmer un match") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(opponent, { opponent = it }, label = { Text("Équipe adverse") }, singleLine = true)
-            OutlinedTextField(date, { date = it }, label = { Text("Date (ex. 15/01/2027)") }, singleLine = true)
-            OutlinedTextField(venue, { venue = it }, label = { Text("Lieu (domicile / extérieur)") }, singleLine = true)
-        } }, confirmButton = { Button(onClick = { if (opponent.isNotBlank() && date.isNotBlank()) onSave(MatchItem(opponent.trim(), date.trim(), venue.trim().ifBlank { "À préciser" })) }, enabled = opponent.isNotBlank() && date.isNotBlank()) { Text("Enregistrer") } },
+            Text("Date de la rencontre", color = Muted, fontSize = 13.sp)
+            OutlinedButton(onClick = { showCalendar = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.CalendarMonth, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (date.isBlank()) "Choisir une date dans l’agenda" else date)
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            }
+            Text("Lieu de la rencontre", color = Muted, fontSize = 13.sp)
+            Box {
+                OutlinedButton(onClick = { venueExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(venue)
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                }
+                DropdownMenu(expanded = venueExpanded, onDismissRequest = { venueExpanded = false }) {
+                    listOf("Domicile", "Extérieur").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { venue = option; venueExpanded = false })
+                    }
+                }
+            }
+        } },
+        confirmButton = { Button(onClick = { if (opponent.isNotBlank() && date.isNotBlank()) onSave(MatchItem(opponent.trim(), date, venue)) }, enabled = opponent.isNotBlank() && date.isNotBlank()) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } })
+
+    if (showCalendar) {
+        val datePickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showCalendar = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.FRANCE).apply { timeZone = TimeZone.getTimeZone("UTC") }
+                        date = formatter.format(Date(millis))
+                    }
+                    showCalendar = false
+                }) { Text("Valider") }
+            },
+            dismissButton = { TextButton(onClick = { showCalendar = false }) { Text("Annuler") } }
+        ) {
+            DatePicker(state = datePickerState, title = { Text("Sélectionner la date") }, headline = { Text("Date du match") })
+        }
+    }
 }
 
 @Composable
