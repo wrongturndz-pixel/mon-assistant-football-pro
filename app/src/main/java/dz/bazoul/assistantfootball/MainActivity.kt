@@ -68,7 +68,7 @@ fun FootballApp(context:Context){
     var tactic by remember{mutableStateOf("4-3-3")}
     fun save(){db.savePlayers(players);db.saveMatches(matches);db.saveTrainings(trainings);db.saveCallups(callups)}
     val played=matches.filter{it.home>=0&&it.away>=0}
-    val wins=played.count{if(it.venue=="Domicile")it.home>it.away else it.away>it.home}
+    val wins=played.count{it.home>it.away}
     val draws=played.count{it.home==it.away}
     val losses=played.size-wins-draws
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,background=Navy,surface=Panel,onPrimary=Navy,onBackground=Color.White,onSurface=Color.White)){
@@ -108,7 +108,7 @@ fun FootballApp(context:Context){
                         item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text("Système tactique : "+tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;open=false})}}}}
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         item{PanelCard("SÉLECTION",picked.length().toString()+" joueur(s) sélectionné(s)","Cochez les joueurs convoqués pour cette rencontre.")}
-                        items(players){p->val checked=(0 until picked.length()).any{picked.optString(it)==p.name};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=checked,onCheckedChange{v->val next=JSONArray();(0 until picked.length()).forEach{if(picked.optString(it)!=p.name)next.put(picked.optString(it))};if(v)next.put(p.name);callups.put(matchKey,next);db.saveCallups(callups)});Column{Text(p.name,fontWeight=FontWeight.SemiBold);Text(p.position+" • "+p.category,color=Muted,fontSize=11.sp)}}}
+                        items(players){p->val checked=(0 until picked.length()).any{picked.optString(it)==p.name};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=checked,onCheckedChange = { v ->val next=JSONArray();(0 until picked.length()).forEach{if(picked.optString(it)!=p.name)next.put(picked.optString(it))};if(v)next.put(p.name);callups.put(matchKey,next);db.saveCallups(callups)});Column{Text(p.name,fontWeight=FontWeight.SemiBold);Text(p.position+" • "+p.category,color=Muted,fontSize=11.sp)}}}
                         item{PanelCard("FEUILLE DE MATCH","Formation "+tactic,"La sélection est sauvegardée sur cet appareil. La désignation du capitaine et le placement graphique seront ajoutés dans la prochaine itération.")}
                     }
                     "Entraînements"->{
@@ -119,7 +119,7 @@ fun FootballApp(context:Context){
                     "Stats"->{
                         item{Text("Statistiques • Saison 2026–2027",fontSize=19.sp,fontWeight=FontWeight.Bold)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){Metric("Joués",played.size.toString(),Modifier.weight(1f));Metric("Victoires",wins.toString(),Modifier.weight(1f));Metric("Nuls",draws.toString(),Modifier.weight(1f))}}
-                        item{Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){Metric("Défaites",losses.toString(),Modifier.weight(1f));Metric("Buts pour",played.sumOf{if(it.venue=="Domicile")it.home else it.away}.toString(),Modifier.weight(1f));Metric("Buts contre",played.sumOf{if(it.venue=="Domicile")it.away else it.home}.toString(),Modifier.weight(1f))}}
+                        item{Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){Metric("Défaites",losses.toString(),Modifier.weight(1f));Metric("Buts pour",played.sumOf{it.home}.toString(),Modifier.weight(1f));Metric("Buts contre",played.sumOf{it.away}.toString(),Modifier.weight(1f))}}
                         item{PanelCard("EFFECTIF",players.size.toString()+" joueur(s)","Séniors : "+players.count{it.category.contains("Séniors")}+" • Vétérans : "+players.count{it.category.contains("Vétérans")})}
                         item{PanelCard("ENTRAÎNEMENTS",trainings.size.toString()+" séance(s)","Séances conservées dans l'application.")}
                         item{Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text("Exporter sauvegarde complète")}}
