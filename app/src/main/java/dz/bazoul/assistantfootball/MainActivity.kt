@@ -140,7 +140,7 @@ fun FootballApp(context:Context){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
                                 Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
                                     Text("À PROPOS DU CONCEPTEUR",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-                                    Text("Omar CHATOUK",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                                    Text("CHATOUK Omar",fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
                                     Text("Concepteur de Mon Assistant Football PRO",color=Muted,fontSize=12.sp)
                                 }
                             }
