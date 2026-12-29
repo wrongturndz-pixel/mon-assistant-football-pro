@@ -41,6 +41,7 @@ private val Muted = Color(0xFF9EADBD)
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
 data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="")
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
+data class DeleteRequest(val kind:String,val index:Int,val label:String)
 
 private class Store(c:Context) {
     private val p=c.getSharedPreferences("football_pro",Context.MODE_PRIVATE)
@@ -75,6 +76,7 @@ fun FootballApp(context:Context){
     var matchDialog by remember{mutableStateOf(false)}
     var trainingDialog by remember{mutableStateOf(false)}
     var resultAt by remember{mutableIntStateOf(-1)}
+    var deleteRequest by remember{mutableStateOf<DeleteRequest?>(null)}
     var filter by remember{mutableStateOf("Toutes")}
     var matchKey by remember{mutableStateOf("")}
     var tactic by remember{mutableStateOf("4-3-3")}
@@ -127,12 +129,12 @@ fun FootballApp(context:Context){
                         item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Toutes","Séniors","Vétérans").forEach{FilterChip(selected=filter==it,onClick={filter=it},label={Text(it)})}}}
                         val visible=players.filter{filter=="Toutes"||it.category.contains(filter)}
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
-                        items(visible){p->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,48);Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text("Tél. "+p.phone,color=Muted,fontSize=11.sp)};IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Gold)};IconButton(onClick={players.remove(p);save()}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
+                        items(visible){p->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,48);Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text("Tél. "+p.phone,color=Muted,fontSize=11.sp)};IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Gold)};IconButton(onClick={deleteRequest=DeleteRequest("player",players.indexOf(p),p.name)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
                     }
                     "Matchs"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text("Calendrier et résultats",fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={matchDialog=true}){Icon(Icons.Default.Add,null);Text("Match")}}}
                         if(matches.isEmpty())item{PanelCard("CALENDRIER VIDE","Programmez votre première rencontre.")}
-                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text("BAZOUL • "+m.venue.uppercase(),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("VS "+m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.home>=0)Text("Score Bazoul : "+m.home+" – "+m.away+" : adversaire",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text("Buteurs : "+m.scorers,color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text("Événements : "+m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(if(m.home<0)"Saisir résultat" else "Modifier résultat")};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text("Convoquer")};IconButton(onClick={matches.remove(m);save()}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
+                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text("BAZOUL • "+m.venue.uppercase(),color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("VS "+m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.home>=0)Text("Score Bazoul : "+m.home+" – "+m.away+" : adversaire",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text("Buteurs : "+scorerSummary(m.scorers),color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text("Événements : "+m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(if(m.home<0)"Saisir résultat" else "Modifier résultat")};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text("Convoquer")};IconButton(onClick={deleteRequest=DeleteRequest("match",matches.indexOf(m),m.opponent+" • "+m.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
                     }
                     "Convocations"->{
                         item{Text("Convocations et composition",fontSize=19.sp,fontWeight=FontWeight.Bold)}
@@ -169,7 +171,7 @@ fun FootballApp(context:Context){
                     "Entraînements"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text("Entraînements et présence",fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={trainingDialog=true}){Icon(Icons.Default.Add,null);Text("Séance")}}}
                         if(trainings.isEmpty())item{PanelCard("AUCUNE SÉANCE","Planifiez une séance et consignez les présences.")}
-                        items(trainings){t->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(t.theme,fontWeight=FontWeight.Bold);Text(t.date+" • "+t.place,color=Muted,fontSize=12.sp);Text("Présences : "+t.attendance.ifBlank{"Non renseignées"},color=Gold,fontSize=12.sp)};IconButton(onClick={trainings.remove(t);save()}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
+                        items(trainings){t->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(t.theme,fontWeight=FontWeight.Bold);Text(t.date+" • "+t.place,color=Muted,fontSize=12.sp);Text("Présences : "+t.attendance.ifBlank{"Non renseignées"},color=Gold,fontSize=12.sp)};IconButton(onClick={deleteRequest=DeleteRequest("training",trainings.indexOf(t),t.theme+" • "+t.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
                     }
                     "Stats"->{
                         val gf=played.sumOf{it.home};val ga=played.sumOf{it.away};val diff=gf-ga;val points=wins*3+draws
@@ -208,13 +210,14 @@ fun FootballApp(context:Context){
                 item{Text("SAISON SPORTIVE 2026–2027",color=Muted,fontSize=10.sp)}
             }
         }
+        if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text("Confirmer la suppression")},text={Text("Voulez-vous vraiment supprimer : "+req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text("Supprimer")}},dismissButton={TextButton(onClick={deleteRequest=null}){Text("Annuler")}})}
         if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
             if(editingPlayerIndex in players.indices)players[editingPlayerIndex]=p else players.add(p)
             save();playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""
         }
         if(matchDialog)MatchDialog({matchDialog=false}){matches.add(it);save();matchDialog=false}
         if(trainingDialog)TrainingDialog({trainingDialog=false}){trainings.add(it);save();trainingDialog=false}
-        if(resultAt in matches.indices)ResultDialog(matches[resultAt],{resultAt=-1}){matches[resultAt]=it;save();resultAt=-1}
+        if(resultAt in matches.indices)ResultDialog(matches[resultAt],players,{resultAt=-1}){matches[resultAt]=it;save();resultAt=-1}
     }
 }
 
