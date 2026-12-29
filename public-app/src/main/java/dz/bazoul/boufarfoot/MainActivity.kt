@@ -1,0 +1,127 @@
+package dz.bazoul.boufarfoot
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+
+private val Forest = Color(0xFF123D32)
+private val Green = Color(0xFF28A879)
+private val Mint = Color(0xFFE9F5EF)
+private val Ink = Color(0xFF172A25)
+private val Muted = Color(0xFF71827B)
+private val Canvas = Color(0xFFF5F8F6)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { BoufaraApp() }
+    }
+}
+
+@Composable
+private fun BoufaraApp() {
+    var arabic by remember { mutableStateOf(false) }
+    var selected by remember { mutableIntStateOf(0) }
+    CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Canvas, surface = Color.White, onPrimary = Color.White, onBackground = Ink, onSurface = Ink)) {
+            Scaffold(
+                containerColor = Canvas,
+                bottomBar = {
+                    NavigationBar(containerColor = Color.White) {
+                        val labels = if (arabic) listOf("الرئيسية", "المباريات", "الفريق", "الأخبار") else listOf("Accueil", "Matchs", "Effectif", "Infos")
+                        val icons = listOf(Icons.Filled.Home, Icons.Filled.SportsSoccer, Icons.Filled.Groups, Icons.Filled.Campaign)
+                        labels.forEachIndexed { i, label ->
+                            NavigationBarItem(selected = selected == i, onClick = { selected = i }, icon = { Icon(icons[i], contentDescription = label) }, label = { Text(label, fontSize = 10.sp) })
+                        }
+                    }
+                }
+            ) { padding ->
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(15.dp)
+                ) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("BOUFARA FOOT", color = Forest, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text(if (arabic) "الأكابر والقدماء • باعزول" else "Séniors et vétérans • Bazoul", color = Muted, fontSize = 12.sp)
+                            }
+                            FilledTonalButton(onClick = { arabic = !arabic }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mint, contentColor = Forest)) {
+                                Text(if (arabic) "FR" else "عربي", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    item {
+                        Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(24.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text(if (arabic) "معًا من أجل الفريق" else "TOUS DERRIÈRE L'ÉQUIPE", color = Color(0xFFBCE8D4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(if (arabic) "مرحبًا بكم في BOUFARA FOOT" else "Bienvenue sur BOUFARA FOOT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(if (arabic) "تابعوا أخبار الفريق ونتائجه ومواعيده." else "Suivez les actualités, les résultats et les rendez-vous de l'équipe.", color = Color(0xFFE1EEE8), fontSize = 13.sp)
+                            Text(if (arabic) "الموسم الرياضي 2026–2027" else "Saison sportive 2026–2027", color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                    if (selected == 0) {
+                        item { SectionTitle(if (arabic) "آخر المستجدات" else "À LA UNE", if (arabic) "أخبار الفريق" else "Les informations du club") }
+                        item { PublicCard(Icons.Filled.Campaign, if (arabic) "لا توجد أخبار منشورة حاليًا" else "Aucune actualité publiée pour le moment", if (arabic) "ستظهر هنا الإعلانات والأخبار التي ينشرها المسؤول." else "Les annonces validées par l'administration apparaîtront ici.") }
+                        item { SectionTitle(if (arabic) "الموعد القادم" else "PROCHAIN RENDEZ-VOUS", if (arabic) "المباريات القادمة" else "Le prochain match") }
+                        item { PublicCard(Icons.Filled.SportsSoccer, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباراة القادمة بعد نشرها." else "Le prochain match apparaîtra ici dès sa publication.") }
+                    } else {
+                        val title = when (selected) {
+                            1 -> if (arabic) "المباريات والنتائج" else "Matchs et résultats"
+                            2 -> if (arabic) "قائمة اللاعبين" else "Effectif de l'équipe"
+                            else -> if (arabic) "أخبار وإعلانات الفريق" else "Actualités et annonces"
+                        }
+                        item { SectionTitle(title, if (arabic) "معلومات ينشرها مسؤولو الفريق" else "Informations publiées par l'administration") }
+                        item { PublicCard(if (selected == 2) Icons.Filled.Groups else Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
+                    }
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))
+                            Text(if (arabic) "تطبيق عمومي للعرض فقط" else "Application publique • Consultation uniquement", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Muted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun PublicCard(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            Box(Modifier.size(46.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = Forest, modifier = Modifier.size(23.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
