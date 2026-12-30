@@ -70,7 +70,9 @@ private fun BoufaraApp() {
     var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    var refreshKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(refreshKey) {
+        loading = true
         try { matches = loadPublicMatches(); loadError = false }
         catch (_: Exception) { loadError = true }
         finally { loading = false }
@@ -100,8 +102,13 @@ private fun BoufaraApp() {
                                 Text("BOUFARA FOOT", color = Forest, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                                 Text(if (arabic) "الأكابر والقدماء • باعزول" else "Séniors et vétérans • Bazoul", color = Muted, fontSize = 12.sp)
                             }
-                            FilledTonalButton(onClick = { arabic = !arabic }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mint, contentColor = Forest)) {
-                                Text(if (arabic) "FR" else "عربي", fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                IconButton(onClick = { refreshKey++ }, enabled = !loading) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = if (arabic) "تحديث" else "Actualiser", tint = Forest)
+                                }
+                                FilledTonalButton(onClick = { arabic = !arabic }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mint, contentColor = Forest)) {
+                                    Text(if (arabic) "FR" else "عربي", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
