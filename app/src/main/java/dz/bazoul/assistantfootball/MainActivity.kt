@@ -170,6 +170,8 @@ private val arabicUi = mapOf(
         "Modifier le joueur" to "تعديل اللاعب",
         "Ajouter une photo" to "إضافة صورة",
         "Changer la photo" to "تغيير الصورة",
+        "Prendre une photo" to "التقاط صورة",
+        "Choisir dans la galerie" to "اختيار من المعرض",
         "Nom et prénom" to "الاسم واللقب",
         "Catégorie" to "الفئة",
         "Numéro" to "الرقم",
@@ -351,6 +353,15 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var callupRefresh by remember{mutableIntStateOf(0)}
     var displayMode by remember{mutableStateOf("Photo + N°")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{runCatching{context.contentResolver.takePersistableUriPermission(it,Intent.FLAG_GRANT_READ_URI_PERMISSION)};selectedPhotoUri=it.toString()} }
+    val cameraLauncher=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){ bitmap ->
+        bitmap?.let { image ->
+            runCatching {
+                val photoFile=java.io.File(context.filesDir,"player_${System.currentTimeMillis()}.jpg")
+                photoFile.outputStream().use { output -> image.compress(android.graphics.Bitmap.CompressFormat.JPEG,92,output) }
+                selectedPhotoUri=Uri.fromFile(photoFile).toString()
+            }
+        }
+    }
     var matchDialog by remember{mutableStateOf(false)}
     var trainingDialog by remember{mutableStateOf(false)}
     var resultAt by remember{mutableIntStateOf(-1)}
@@ -536,7 +547,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
             AlertDialog(onDismissRequest={},title={Text(tr("Code PIN de sécurité"))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(tr("Saisissez votre code PIN pour accéder à l’application."));OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text(tr("Code PIN"))},singleLine=true);if(pinError)Text(tr("Code PIN incorrect."),color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text(tr("Déverrouiller"))}})
         }
         if(deleteRequest!=null){val req=deleteRequest!!;AlertDialog(onDismissRequest={deleteRequest=null},title={Text(tr("Confirmer la suppression"))},text={Text(tr("Voulez-vous vraiment supprimer : ") +req.label+" ? Cette action est définitive.")},confirmButton={Button(onClick={when(req.kind){"player"->{if(req.index in players.indices)players.removeAt(req.index)};"match"->{if(req.index in matches.indices)matches.removeAt(req.index)};"training"->{if(req.index in trainings.indices)trainings.removeAt(req.index)}};save();deleteRequest=null},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB94A48))){Text(tr("Supprimer"))}},dismissButton={TextButton(onClick={deleteRequest=null}){Text(tr("Annuler"))}})}
-        if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,categories=playerCategories,positions=playerPositions,pickPhoto={photoPicker.launch(arrayOf("image/*"))},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
+        if(playerDialog)PlayerDialog(initial=if(editingPlayerIndex in players.indices)players[editingPlayerIndex] else null,photoUri=selectedPhotoUri,categories=playerCategories,positions=playerPositions,pickPhoto={photoPicker.launch(arrayOf("image/*"))},takePhoto={cameraLauncher.launch(null)},close={playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""}){p->
             if(editingPlayerIndex in players.indices)players[editingPlayerIndex]=p else players.add(p)
             save();playerDialog=false;editingPlayerIndex=-1;selectedPhotoUri=""
         }
@@ -614,7 +625,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(tr(label),Modifier.weight(1f),fontSize=13.sp);Switch(checked=checked,onCheckedChange=onChange)}
 }
 
-@Composable private fun PlayerDialog(initial:Player?,photoUri:String,categories:List<String>,positions:List<String>,pickPhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
+@Composable private fun PlayerDialog(initial:Player?,photoUri:String,categories:List<String>,positions:List<String>,pickPhoto:()->Unit,takePhoto:()->Unit,close:()->Unit,save:(Player)->Unit){
     var name by remember(initial){mutableStateOf(initial?.name?:"")}
     var category by remember(initial){mutableStateOf(initial?.category?:"Séniors")}
     var position by remember(initial){mutableStateOf(initial?.position?:"Milieu")}
@@ -624,7 +635,10 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
         Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 PlayerAvatar(Player(name,category,position,number,phone,photoUri),66)
-                OutlinedButton(onClick=pickPhoto){Icon(Icons.Default.AddAPhoto,null);Text(tr(if(photoUri.isBlank())"Ajouter une photo" else "Changer la photo"))}
+                Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    OutlinedButton(onClick=takePhoto){Icon(Icons.Default.AddAPhoto,null);Text(tr("Prendre une photo"))}
+                    OutlinedButton(onClick=pickPhoto){Icon(Icons.Default.Image,null);Text(tr("Choisir dans la galerie"))}
+                }
             }
             OutlinedTextField(name,{name=it},label={Text(tr("Nom et prénom"))},singleLine=true)
             Text(tr("Catégorie"))
