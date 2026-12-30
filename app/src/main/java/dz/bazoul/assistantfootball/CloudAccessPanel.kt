@@ -143,6 +143,37 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
     return posts.length()
 }
 
+private fun cloudPublishPlayers(token: String, backup: String): Int {
+    val players = JSONObject(backup).optJSONArray("players") ?: JSONArray()
+    val posts = JSONArray()
+    for (i in 0 until players.length()) {
+        val player = players.optJSONObject(i) ?: continue
+        val name = player.optString("name").trim()
+        if (name.isBlank()) continue
+        val category = player.optString("category").trim()
+        val position = player.optString("position").trim()
+        val number = player.optString("number").trim()
+        val localId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + category.lowercase(Locale.ROOT) + "|" + number).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        posts.put(JSONObject().put("local_id", "player_" + localId).put("name", name).put("category", category).put("position", position).put("number", number).put("is_published", true))
+    }
+    if (posts.length() == 0) return 0
+    val connection = (URL("$CLOUD_URL/rest/v1/public_players?on_conflict=local_id").openConnection() as HttpURLConnection)
+    connection.requestMethod = "POST"
+    connection.connectTimeout = 15000
+    connection.readTimeout = 20000
+    connection.setRequestProperty("apikey", CLOUD_KEY)
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+    connection.doOutput = true
+    connection.outputStream.use { it.write(posts.toString().toByteArray(Charsets.UTF_8)) }
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw IllegalStateException(runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty().ifBlank { "Publication de l’effectif impossible ($code)." })
+    return posts.length()
+}
 private data class CloudAdmin(val id: String, val email: String, val role: String)
 
 @Composable
@@ -199,8 +230,10 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             val arr = list.optJSONArray("admins") ?: JSONArray()
                             admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
                         }
-                        val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(access, backupProvider()) }
-                        message = "Adresse confirmée. ${if (publishedCount > 0) "$publishedCount rencontre(s) publiée(s) automatiquement dans BOUFARA FOOT." else "Aucune rencontre locale à publier."}"
+                        val backup = backupProvider()
+                        val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(access, backup) }
+                        val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(access, backup) }
+                        message = "Adresse confirmée. $publishedCount rencontre(s) et $playerCount joueur(s) publiés dans BOUFARA FOOT."
                     }
                 }
             } else if (callback.getQueryParameter("code") != null) {
@@ -261,8 +294,10 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                                             val arr = list.optJSONArray("admins") ?: JSONArray()
                                             admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
                                         }
-                                        val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(access, backupProvider()) }
-                                        message = "Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}. ${if (publishedCount > 0) "$publishedCount rencontre(s) publiée(s) automatiquement dans BOUFARA FOOT." else "Aucune rencontre locale à publier."}"
+                                        val backup = backupProvider()
+                                        val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(access, backup) }
+                                        val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(access, backup) }
+                                        message = "Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}. $publishedCount rencontre(s) et $playerCount joueur(s) publiés dans BOUFARA FOOT."
                                     }
                                 }
                             }
@@ -283,7 +318,8 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             val backup = backupProvider()
                             withContext(Dispatchers.IO) { cloudSaveWorkspace(token!!, userId, backup) }
                             val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(token!!, backup) }
-                            message = "Sauvegarde envoyée. ${if (publishedCount > 0) "$publishedCount rencontre(s) publiée(s) dans BOUFARA FOOT." else "Aucune rencontre à publier."}"
+                            val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup) }
+                            message = "Sauvegarde envoyée : $publishedCount rencontre(s) et $playerCount joueur(s) publiés dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Cloud, null); Spacer(Modifier.width(7.dp)); Text("Sauvegarder dans le cloud") }
                     OutlinedButton(enabled = !busy, onClick = {
@@ -299,7 +335,14 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = if (count == 0) "Aucune rencontre à publier." else "$count rencontre(s) publiées ou mises à jour dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier le calendrier et les résultats") }
-                    Text("Seules les informations des rencontres (adversaire, date, lieu, compétition et score) sont publiées. Les convocations, compositions et notes restent privées.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val backup = backupProvider()
+                            val count = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup) }
+                            message = if (count == 0) "Aucun joueur dans l’effectif local à publier." else "$count joueur(s) publié(s) dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’effectif dans BOUFARA FOOT") }
+                    Text("Seuls les noms, catégories, postes et numéros des joueurs sont publiés. Les téléphones, photos, convocations, compositions et notes restent privés.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
                         Divider()
