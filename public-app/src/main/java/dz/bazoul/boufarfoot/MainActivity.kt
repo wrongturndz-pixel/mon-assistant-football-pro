@@ -9,6 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
@@ -248,7 +251,12 @@ private fun BoufaraApp() {
                             if (playersLoading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل اللاعبين" else "Chargement de l’effectif…", "") }
                             else if (playersError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "خطأ في الاتصال" else "Erreur de chargement", playersError) }
                             else if (players.isEmpty()) item { PublicCard(Icons.Filled.Groups, if (arabic) "لا يوجد لاعب منشور" else "Aucun joueur publié", if (arabic) "سيظهر اللاعبون بعد نشر القائمة من تطبيق الإدارة." else "Publiez l’effectif depuis l’application administrateur pour l’afficher ici.") }
-                            else items(players) { player -> PublicPlayerCard(player, arabic) }
+                            else {
+                                groupedPlayers(players).forEach { (label, members) ->
+                                    item { Text(if (arabic) arabicPositionLabel(label) else label, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                                    items(members) { player -> PublicPlayerCard(player, arabic) }
+                                }
+                            }
                         } else {
                             item { PublicCard(Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
                         }
@@ -267,24 +275,76 @@ private fun BoufaraApp() {
 
 @Composable
 private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
+    val groups = groupedPlayers(callup.players)
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text((if (arabic) "مواجهة ضد " else "Match contre ") + callup.opponent, color = Forest, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s)", color = Muted, fontSize = 12.sp)
+            LandscapeCallupPitch(groups, arabic)
             HorizontalDivider(color = Mint)
-            callup.players.forEachIndexed { index, player ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if (player.photoUrl.isNotBlank()) {
-                        AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.size(42.dp).background(Mint, CircleShape).clip(CircleShape))
-                    } else {
-                        Box(Modifier.size(34.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Text(player.number.ifBlank { (index + 1).toString() }, color = Forest, fontWeight = FontWeight.Bold) }
+            groups.forEach { (label, players) ->
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(if (arabic) arabicPositionLabel(label) else label.uppercase(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    players.forEach { player -> PublicPlayerCard(player, arabic) }
+                }
+            }
+        }
+    }
+}
+
+private fun playerRole(player: PublicPlayer): Int {
+    val p = player.position.lowercase()
+    return when {
+        "gardien" in p || "goal" in p -> 0
+        "défenseur" in p || "defenseur" in p || "latéral" in p || "lateral" in p || "arrière" in p || "arriere" in p -> 1
+        "milieu" in p -> 2
+        "ailier" in p || "attaquant" in p || "avant" in p -> 3
+        else -> 4
+    }
+}
+
+private fun groupedPlayers(players: List<PublicPlayer>): List<Pair<String, List<PublicPlayer>>> {
+    val labels = listOf("Gardiens", "Défenseurs", "Milieux de terrain", "Ailiers et attaquants", "Autres postes")
+    return labels.mapIndexed { index, label ->
+        label to players.filter { playerRole(it) == index }.sortedWith(compareBy<PublicPlayer> { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
+    }.filter { it.second.isNotEmpty() }
+}
+
+private fun arabicPositionLabel(label: String) = when (label) {
+    "Gardiens" -> "حراس المرمى"
+    "Défenseurs" -> "المدافعون"
+    "Milieux de terrain" -> "لاعبو الوسط"
+    "Ailiers et attaquants" -> "الأجنحة والمهاجمون"
+    else -> "مراكز أخرى"
+}
+
+@Composable
+private fun LandscapeCallupPitch(groups: List<Pair<String, List<PublicPlayer>>>, arabic: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF176342))) {
+        Canvas(Modifier.fillMaxSize()) {
+            val line = Color.White.copy(alpha = .82f)
+            val stroke = 2.dp.toPx()
+            drawRect(line, topLeft = Offset(stroke * 2, stroke * 2), size = Size(size.width - stroke * 4, size.height - stroke * 4), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            drawLine(line, Offset(size.width / 2, stroke * 2), Offset(size.width / 2, size.height - stroke * 2), stroke)
+            drawCircle(line, size.minDimension * .16f, Offset(size.width / 2, size.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            val boxW = size.width * .13f
+            val boxH = size.height * .48f
+            drawRect(line, Offset(stroke * 2, (size.height - boxH) / 2), Size(boxW, boxH), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            drawRect(line, Offset(size.width - boxW - stroke * 2, (size.height - boxH) / 2), Size(boxW, boxH), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        }
+        Text(if (arabic) "مرمى المنافس" else "BUT ADVERSE", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
+        Text(if (arabic) "مرمى باعزول" else "BUT BAZOUL", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp))
+        val xPositions = mapOf("Gardiens" to .91f, "Défenseurs" to .70f, "Milieux de terrain" to .49f, "Ailiers et attaquants" to .28f, "Autres postes" to .50f)
+        groups.forEach { (label, members) ->
+            members.forEachIndexed { index, player ->
+                val y = if (members.size == 1) .50f else .14f + (.72f * index / (members.size - 1).toFloat())
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(x = maxWidth * (xPositions[label] ?: .5f) - 22.dp, y = maxHeight * y - 24.dp).width(54.dp)) {
+                    Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        if (player.photoUrl.isNotBlank()) AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                        else Text(player.number.ifBlank { "•" }, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(player.name, color = Ink, fontWeight = FontWeight.SemiBold)
-                        val details = listOf(player.position, player.category).filter { it.isNotBlank() }.joinToString(" • ")
-                        if (details.isNotBlank()) Text(details, color = Muted, fontSize = 11.sp)
-                    }
-                    if (player.number.isNotBlank()) Text("#" + player.number, color = Forest, fontWeight = FontWeight.Bold)
+                    Text(player.name.substringBefore(" "), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1)
+                    if (player.number.isNotBlank()) Text("#" + player.number, color = Color.White, fontSize = 7.sp)
                 }
             }
         }
