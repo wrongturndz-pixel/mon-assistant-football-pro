@@ -613,32 +613,50 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
 }
 
 @Composable private fun LineupPreview(selected:List<Player>,formation:String,mode:String){
-    fun isGoalkeeper(p:Player)=p.position.contains("gardien",ignoreCase=true)
-    fun isDefender(p:Player)=p.position.contains("défenseur",true)||p.position.contains("defenseur",true)||p.position.contains("latéral",true)||p.position.contains("lateral",true)
-    fun isMidfielder(p:Player)=p.position.contains("milieu",true)
-    fun isForward(p:Player)=p.position.contains("ailier",true)||p.position.contains("attaquant",true)
-    val keepers=selected.filter(::isGoalkeeper)
-    val defenders=selected.filter(::isDefender)
-    val midfielders=selected.filter(::isMidfielder)
-    val forwards=selected.filter(::isForward)
-    val unassigned=selected.filterNot{isGoalkeeper(it)||isDefender(it)||isMidfielder(it)||isForward(it)}
-    Column(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-            Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
-            Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
+    fun role(p:Player):Int {
+        val position=p.position.lowercase()
+        return when {
+            "gardien" in position -> 0
+            "défenseur" in position || "defenseur" in position || "latéral" in position || "lateral" in position -> 1
+            "milieu" in position -> 2
+            "ailier" in position || "attaquant" in position -> 3
+            else -> 4
         }
-        Text(tr("BUT ADVERSE"),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
-        if(forwards.isNotEmpty())LineupRoleRow("ATTAQUE • AILIERS / ATTAQUANTS",forwards,mode)
-        if(midfielders.isNotEmpty())LineupRoleRow("MILIEUX DE TERRAIN",midfielders,mode)
-        if(defenders.isNotEmpty())LineupRoleRow("DÉFENSE • LATÉRAUX / DÉFENSEURS",defenders,mode)
-        if(keepers.isNotEmpty())LineupRoleRow("GARDIEN(S)",keepers,mode)
-        if(unassigned.isNotEmpty()){
-            Text(tr("POSTE À PRÉCISER"),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color(0xFFFFD18A),fontSize=8.sp,fontWeight=FontWeight.Bold)
-            LineupRoleRow("JOUEURS NON CLASSÉS",unassigned,mode)
+    }
+    val groups=listOf(0,1,2,3,4).map { role -> selected.filter { role(it)==role } }
+    Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
+                Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF176342))) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val line=Color.White.copy(alpha=.85f); val stroke=1.7.dp.toPx()
+                    drawRect(line,Offset(stroke*2,stroke*2),Size(size.width-stroke*4,size.height-stroke*4),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawLine(line,Offset(size.width/2,stroke*2),Offset(size.width/2,size.height-stroke*2),stroke)
+                    drawCircle(line,size.minDimension*.16f,Offset(size.width/2,size.height/2),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    val boxW=size.width*.13f; val boxH=size.height*.48f
+                    drawRect(line,Offset(stroke*2,(size.height-boxH)/2),Size(boxW,boxH),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawRect(line,Offset(size.width-boxW-stroke*2,(size.height-boxH)/2),Size(boxW,boxH),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                }
+                Text(tr("BUT ADVERSE"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).padding(start=3.dp))
+                Text(tr("VOTRE BUT"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).padding(end=3.dp))
+                val xPositions=listOf(.91f,.70f,.49f,.28f,.49f)
+                groups.forEachIndexed { groupIndex,members ->
+                    members.forEachIndexed { index,player ->
+                        val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
+                        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.offset(x=maxWidth*xPositions[groupIndex]-25.dp,y=maxHeight*y-28.dp).width(58.dp)) {
+                            PlayerAvatar(player,30)
+                            Text(player.name.substringBefore(" "),color=Color.White,fontSize=7.sp,fontWeight=FontWeight.Bold,maxLines=1)
+                            if(player.number.isNotBlank())Text("#"+player.number,color=Accent,fontSize=7.sp,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                }
+                if(selected.isEmpty()) Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
+            }
+            Text(tr("Les joueurs sont placés selon le poste indiqué dans leur fiche."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
         }
-        if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=12.sp)
-        Text(tr("Les joueurs sont placés selon le poste indiqué dans leur fiche."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
-        Text(tr("VOTRE BUT"),modifier=Modifier.align(Alignment.CenterHorizontally),color=Color.White.copy(alpha=.55f),fontSize=8.sp,fontWeight=FontWeight.Bold)
     }
 }
 
