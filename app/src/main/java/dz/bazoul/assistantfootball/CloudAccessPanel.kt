@@ -475,7 +475,13 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = "Statistiques actualisées : $matchCount rencontre(s) et $playerCount joueur(s). Les données sont prêtes dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier / actualiser les statistiques") }
-                    Text("Seuls les noms, catégories, postes et numéros des joueurs sont publiés. Les téléphones, photos, convocations, compositions et notes restent privés.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider()) }
+                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count liste(s) de joueurs convoqués publiée(s) dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
+                    Text("Les convocations ne sont visibles dans BOUFARA FOOT qu’après cette publication volontaire. Seuls les noms, catégories, postes et numéros des joueurs sélectionnés sont transmis.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
                         Divider()
@@ -521,12 +527,6 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             Text("La gestion des invitations et des accès est réservée au propriétaire.", color = Muted)
                         }
                     }
-                    OutlinedButton(enabled = !busy, onClick = {
-                        runTask {
-                            val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider()) }
-                            message = "$count convocation(s) publiées dans BOUFARA FOOT. Seuls les noms, numéros et postes des joueurs convoqués sont visibles."
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
                     OutlinedButton(onClick = { token = null; role = ""; admins = emptyList(); password = ""; clearCloudRefreshToken(appContext); message = "Vous êtes déconnecté." }, modifier = Modifier.fillMaxWidth()) { Text("Se déconnecter") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
