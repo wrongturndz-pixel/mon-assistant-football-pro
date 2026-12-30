@@ -283,7 +283,7 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         }
         if (publicPlayers.length() == 0) continue
         val id = java.security.MessageDigest.getInstance("SHA-256").digest(label.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
-        posts.put(JSONObject().put("local_id", "callup_" + id).put("match_label", label).put("opponent", opponent).put("match_date", isoDate ?: JSONObject.NULL).put("players", publicPlayers).put("is_published", true))
+        posts.put(JSONObject().put("local_id", "callup_" + id).put("match_label", label).put("opponent", opponent).put("match_date", isoDate ?: JSONObject.NULL).put("formation", root.optString("tactic", "4-3-3")).put("players", publicPlayers).put("is_published", true))
     }
     val patch = (URL("$CLOUD_URL/rest/v1/public_callups?is_published=eq.true").openConnection() as HttpURLConnection)
     patch.requestMethod = "PATCH"; patch.connectTimeout = 15000; patch.readTimeout = 20000
