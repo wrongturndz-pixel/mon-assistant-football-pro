@@ -274,7 +274,6 @@ private fun BoufaraApp() {
 }
 
 @Composable
-@Composable
 private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
     val lineup = buildPublicLineup(callup.players, callup.formation)
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
