@@ -267,8 +267,8 @@ private class Store(c:Context) {
     fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
-    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
-    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",data.optJSONArray("matches")?.toString()?: "[]");e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",data.optJSONObject("callups")?.toString()?: "{}");if(data.has("season"))e.putString("season",data.optString("season"));e.apply()}
+    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
+    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",data.optJSONArray("matches")?.toString()?: "[]");e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",data.optJSONObject("callups")?.toString()?: "{}");if(data.has("season"))e.putString("season",data.optString("season"));if(data.has("tactic"))e.putString("tactic",data.optString("tactic","4-3-3"));e.apply()}
     fun autoBackup(){if(p.getBoolean("auto_backup",true))p.edit().putString("automatic_backup",backup()).putLong("backup_time",System.currentTimeMillis()).apply()}
     fun pinHash():String=p.getString("pin_hash","")?:""
     fun setPin(value:String){p.edit().putString("pin_hash",if(value.isBlank())"" else java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it)}).apply()}
@@ -329,7 +329,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var deleteRequest by remember{mutableStateOf<DeleteRequest?>(null)}
     var filter by remember{mutableStateOf("Toutes")}
     var matchKey by remember{mutableStateOf("")}
-    var tactic by remember{mutableStateOf("4-3-3")}
+    var tactic by remember{mutableStateOf(db.pref("tactic","4-3-3"))}
     var pinUnlocked by remember{mutableStateOf(db.pinHash().isBlank())}
     var pinEntry by remember{mutableStateOf("")}
     var pinError by remember{mutableStateOf(false)}
@@ -432,7 +432,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     "Convocations"->{
                         item{Text(tr("Convocations et composition"),fontSize=19.sp,fontWeight=FontWeight.Bold)}
                         item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(if(matchKey.isBlank())tr("Choisir une rencontre") else matchKey);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){matches.forEach{m->DropdownMenuItem(text={Text(m.opponent+" • "+m.date)},onClick={matchKey=m.opponent+" • "+m.date;open=false})}}}}
-                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : ") +tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;open=false})}}}}
+                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : ") +tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;db.setPref("tactic",it);open=false})}}}}
                         callupRefresh
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         val pickedNames=(0 until picked.length()).map{picked.optString(it)}
@@ -626,23 +626,24 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
             else -> 4
         }
     }
-    val counts=formation.split("-").mapNotNull{it.toIntOrNull()}.take(3).let{if(it.size==3&&it.sum()==10)it else listOf(4,3,3)}
-    val goalkeeper=selected.filter{role(it)==0}.take(1)
-    val remaining=selected.filter{role(it)!=0}.toMutableList()
+    val parsed=formation.split("-").mapNotNull{it.trim().toIntOrNull()}
+    val counts=if(parsed.size in 2..4 && parsed.all{it>0} && parsed.sum()==10) parsed else listOf(4,3,3)
+    val goalkeeper=selected.firstOrNull{role(it)==0} ?: selected.firstOrNull()
+    val remaining=selected.filter{it!=goalkeeper}.toMutableList()
+    val lineRoles=when(counts.size){4->listOf(1,2,2,3);3->listOf(1,2,3);else->listOf(1,3)}
     val tacticalLines=mutableListOf<Pair<Float,List<Player>>>()
-    val lineRoles=listOf(1,2,3)
-    val lineX=listOf(.75f,.51f,.27f)
     counts.forEachIndexed{index,count->
         val preferred=remaining.filter{role(it)==lineRoles[index]}.take(count)
         preferred.forEach{remaining.remove(it)}
         val filled=(preferred+remaining.take((count-preferred.size).coerceAtLeast(0))).take(count)
         filled.forEach{remaining.remove(it)}
-        tacticalLines.add(lineX[index] to filled)
+        val x=.78f-(.52f*index/(counts.size-1).toFloat())
+        tacticalLines.add(x to filled)
     }
-    val starters=goalkeeper+tacticalLines.flatMap{it.second}
+    val starters=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
     val substitutes=selected.filter{it !in starters}
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
-        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
                 Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
@@ -669,28 +670,21 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         }
                     }
                 }
-                placeLine(.92f,goalkeeper)
+                goalkeeper?.let{placeLine(.92f,listOf(it))}
                 tacticalLines.forEach{(x,members)->placeLine(x,members)}
                 if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
             }
             Text(tr("Les joueurs titulaires sont répartis selon le système tactique sélectionné et leur poste."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
-            if(substitutes.isNotEmpty()){
-                Text(tr("REMPLAÇANTS"),color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
-                substitutes.forEach { player ->
-                    Row(
-                        Modifier.fillMaxWidth().background(Color.White.copy(alpha=.08f),RoundedCornerShape(10.dp)).padding(8.dp),
-                        verticalAlignment=Alignment.CenterVertically,
-                        horizontalArrangement=Arrangement.spacedBy(10.dp)
-                    ) {
-                        PlayerAvatar(player,42)
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                            Text(player.name,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                            Text(player.position.ifBlank { tr("POSTE À PRÉCISER") },color=Color.White.copy(alpha=.7f),fontSize=9.sp)
-                        }
-                        if(player.number.isNotBlank()) {
-                            Text("#"+player.number,color=Accent,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
-                        }
+            Text(tr("REMPLAÇANTS") + " • " + substitutes.size,color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
+            if(substitutes.isEmpty()) Text(tr("Aucun remplaçant parmi les joueurs convoqués."),color=Color.White.copy(alpha=.75f),fontSize=10.sp)
+            else substitutes.forEach { player ->
+                Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha=.08f),RoundedCornerShape(10.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    PlayerAvatar(player,42)
+                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                        Text(player.name,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                        Text(player.position.ifBlank { tr("POSTE À PRÉCISER") },color=Color.White.copy(alpha=.7f),fontSize=9.sp)
                     }
+                    if(player.number.isNotBlank()) Text("#"+player.number,color=Accent,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
                 }
             }
         }
