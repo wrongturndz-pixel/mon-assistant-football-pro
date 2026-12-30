@@ -166,6 +166,11 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
                                         token = null
                                         message = who.optString("error", "Ce compte n'est pas autorisé.")
                                     } else {
+                                        if (role == "owner") {
+                                            val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
+                                            val arr = list.optJSONArray("admins") ?: JSONArray()
+                                            admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
+                                        }
                                         message = "Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}."
                                     }
                                 }
@@ -196,23 +201,6 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Restaurer depuis le cloud") }
                     Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                    if (role == "owner") {
-                                            val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
-                                            val arr = list.optJSONArray("admins") ?: JSONArray()
-                                            admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Icon(Icons.Default.Lock, null); Spacer(Modifier.width(7.dp)); Text(if (signupMode) "Créer mon compte" else "Se connecter") }
-                    TextButton(onClick = { signupMode = !signupMode }) {
-                        Text(if (signupMode) "J'ai déjà un compte : me connecter" else "Première connexion : créer un compte")
-                    }
-                } else {
-                    Text(signedEmail, style = MaterialTheme.typography.titleSmall)
-                    Text(if (role == "owner") "PROPRIÉTAIRE — gestion des accès et de l'équipe" else "ADMINISTRATEUR — gestion sportive et publications", color = Accent)
                     if (role == "owner") {
                         Divider()
                         Text("Inviter un administrateur", style = MaterialTheme.typography.titleSmall)
