@@ -297,7 +297,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     val matches=remember{mutableStateListOf<MatchItem>().apply{addAll(db.matches())}}
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
     val callups=remember{db.callups()}
-    var tab by remember{mutableStateOf("Accueil")}
+    var tab by remember{mutableStateOf(if(authCallbackUri != null) "Espace en ligne" else "Accueil")}
     var appAppearance by remember{mutableStateOf(db.pref("appearance","Sombre"))}
     var appLanguage by remember{mutableStateOf(db.pref("language","Français"))}
     SideEffect {
