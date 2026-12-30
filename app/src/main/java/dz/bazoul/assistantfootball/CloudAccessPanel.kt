@@ -256,6 +256,17 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
     val root = JSONObject(backup)
     val callups = root.optJSONObject("callups") ?: JSONObject()
     val players = root.optJSONArray("players") ?: JSONArray()
+    val matches = root.optJSONArray("matches") ?: JSONArray()
+    val validMatchKeys = mutableSetOf<String>()
+    for (i in 0 until matches.length()) {
+        val match = matches.optJSONObject(i) ?: continue
+        val opponent = match.optString("opponent").trim()
+        val dateText = match.optString("date").trim()
+        val date = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern ->
+            runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull()
+        }?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
+        if (opponent.isNotBlank() && date != null) validMatchKeys.add(opponent.lowercase(Locale.ROOT) + "|" + date)
+    }
     val playerMap = buildMap<String, JSONObject> { for (i in 0 until players.length()) { val p = players.optJSONObject(i) ?: continue; val name = p.optString("name").trim(); if (name.isNotBlank()) put(name, p) } }
     val posts = JSONArray()
     val keys = callups.keys()
@@ -270,6 +281,8 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         if (opponent.isBlank()) continue
         val parsedDate = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern -> runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull() }
         val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
+        if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || names.isEmpty()) continue
+        if (names.none { it in playerMap }) continue
         val publicPlayers = JSONArray()
         for (i in 0 until players.length()) {
             val p = players.optJSONObject(i) ?: continue
