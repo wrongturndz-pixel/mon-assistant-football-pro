@@ -37,6 +37,18 @@ private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String)
+private data class PublicCallup(val label:String,val opponent:String,val date:String,val players:List<PublicPlayer>)
+private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
+    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,players&is_published=eq.true&order=match_date.asc")
+    val connection = (url.openConnection() as HttpURLConnection).apply { requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000; setRequestProperty("apikey", SUPABASE_KEY); setRequestProperty("Authorization", "Bearer $SUPABASE_KEY") }
+    try {
+        val code = connection.responseCode
+        val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw IllegalStateException("Supabase HTTP $code : $body")
+        val array = JSONArray(body)
+        (0 until array.length()).map { i -> val o = array.getJSONObject(i); val a = o.optJSONArray("players") ?: JSONArray(); val ps = (0 until a.length()).mapNotNull { j -> a.optJSONObject(j)?.let { PublicPlayer(it.optString("name"),it.optString("category"),it.optString("position"),it.optString("number")) } }; PublicCallup(o.optString("match_label"),o.optString("opponent"),o.optString("match_date"),ps) }
+    } finally { connection.disconnect() }
+}
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals,scorers&is_published=eq.true&order=match_date.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
@@ -98,6 +110,8 @@ private fun BoufaraApp() {
     var selected by remember { mutableIntStateOf(0) }
     var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
     var players by remember { mutableStateOf<List<PublicPlayer>>(emptyList()) }
+    var callups by remember { mutableStateOf<List<PublicCallup>>(emptyList()) }
+    var callupsError by remember { mutableStateOf("") }
     var playersLoading by remember { mutableStateOf(true) }
     var playersError by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
@@ -118,6 +132,7 @@ private fun BoufaraApp() {
         try { players = loadPublicPlayers(); playersError = "" }
         catch (e: Exception) { playersError = e.localizedMessage ?: "Erreur de chargement" }
         finally { playersLoading = false }
+        try { callups = loadPublicCallups(); callupsError = "" } catch (e: Exception) { callupsError = e.localizedMessage ?: "Erreur de chargement" }
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Canvas, surface = Color.White, onPrimary = Color.White, onBackground = Ink, onSurface = Ink)) {
@@ -125,8 +140,8 @@ private fun BoufaraApp() {
                 containerColor = Canvas,
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        val labels = if (arabic) listOf("الرئيسية", "المباريات", "الفريق", "الإحصائيات", "الأخبار") else listOf("Accueil", "Matchs", "Effectif", "Stats", "Infos")
-                        val icons = listOf(Icons.Filled.Home, Icons.Filled.SportsSoccer, Icons.Filled.Groups, Icons.Filled.BarChart, Icons.Filled.Campaign)
+                        val labels = if (arabic) listOf("الرئيسية", "المباريات", "الفريق", "الاستدعاءات", "الإحصائيات", "الأخبار") else listOf("Accueil", "Matchs", "Effectif", "Convoqués", "Stats", "Infos")
+                        val icons = listOf(Icons.Filled.Home, Icons.Filled.SportsSoccer, Icons.Filled.Groups, Icons.Filled.Assignment, Icons.Filled.BarChart, Icons.Filled.Campaign)
                         labels.forEachIndexed { i, label ->
                             NavigationBarItem(selected = selected == i, onClick = { selected = i }, icon = { Icon(icons[i], contentDescription = label) }, label = { Text(label, fontSize = 10.sp) })
                         }
@@ -171,6 +186,11 @@ private fun BoufaraApp() {
                         else if (matches.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباريات التي يوافق المسؤول على نشرها." else "Les matchs apparaîtront ici après validation de leur publication dans Admin.") }
                         else items(matches) { match -> MatchPublicCard(match, arabic) }
                     } else if (selected == 3) {
+                        item { SectionTitle(if (arabic) "اللاعبون المستدعون" else "Joueurs convoqués", if (arabic) "القوائم الرسمية المنشورة من إدارة الفريق" else "Listes officielles publiées par l’administration de l’équipe") }
+                        if (callupsError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر تحميل الاستدعاءات" else "Impossible de charger les convocations", callupsError) }
+                        else if (callups.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد استدعاءات منشورة" else "Aucun joueur convoqué publié", if (arabic) "ستظهر هنا القوائم بعد نشرها من تطبيق الإدارة." else "Les listes apparaîtront ici après leur publication depuis l’application administrateur.") }
+                        else items(callups) { callup -> PublicCallupCard(callup, arabic) }
+                    } else if (selected == 4) {
                         val played = matches.filter { it.home != null && it.away != null }
                         val wins = played.count { it.home!! > it.away!! }
                         val draws = played.count { it.home == it.away }
@@ -219,6 +239,22 @@ private fun BoufaraApp() {
     }
 }
 
+@Composable
+private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text((if (arabic) "مواجهة ضد " else "Match contre ") + callup.opponent, color = Forest, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s)", color = Muted, fontSize = 12.sp)
+            HorizontalDivider(color = Mint)
+            callup.players.forEachIndexed { index, player ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(34.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Text(player.number.ifBlank { (index + 1).toString() }, color = Forest, fontWeight = FontWeight.Bold) }
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(player.name, color = Ink, fontWeight = FontWeight.SemiBold); Text(player.position + " • " + player.category, color = Muted, fontSize = 11.sp) }
+                }
+            }
+        }
+    }
+}
 @Composable
 private fun PublicStatsCard(title: String, rows: List<Pair<String, String>>) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
