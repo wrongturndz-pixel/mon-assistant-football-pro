@@ -652,8 +652,13 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
 }
 
 @Composable private fun PlayerAvatar(player:Player,size:Int){
-    Surface(modifier=Modifier.size(size.dp),shape=RoundedCornerShape(12.dp),color=Navy){
-        if(player.photoUri.isNotBlank())AsyncImage(model=player.photoUri,contentDescription="Photo de "+player.name,modifier=Modifier.fillMaxSize())
+    Surface(modifier=Modifier.size(size.dp),shape=CircleShape,color=Navy){
+        if(player.photoUri.isNotBlank())AsyncImage(
+            model=player.photoUri,
+            contentDescription="Photo de "+player.name,
+            contentScale=androidx.compose.ui.layout.ContentScale.Crop,
+            modifier=Modifier.fillMaxSize().clip(CircleShape)
+        )
         else Box(contentAlignment=Alignment.Center){Text(player.number.ifBlank{"?"},color=Accent,fontWeight=FontWeight.ExtraBold,fontSize=(size/2).sp)}
     }
 }
