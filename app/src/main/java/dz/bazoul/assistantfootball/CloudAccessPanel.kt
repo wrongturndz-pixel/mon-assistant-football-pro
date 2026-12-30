@@ -342,12 +342,21 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
     var showPlayerNumber by remember { mutableStateOf(publicPrefs.getBoolean("number", true)) }
 
     fun runTask(task: suspend () -> Unit) {
-        if (busy) return
+        if (busy) {
+            message = "Une opération est déjà en cours. Veuillez patienter."
+            return
+        }
+        // Mettre à jour l'interface immédiatement au clic, avant de lancer le travail réseau.
+        busy = true
+        message = "Démarrage de l'opération…"
         scope.launch {
-            busy = true
-            message = "Veuillez patienter…"
-            try { task() } catch (e: Exception) { message = e.message ?: "Une erreur est survenue." }
-            finally { busy = false }
+            try {
+                task()
+            } catch (e: Exception) {
+                message = e.message?.takeIf { it.isNotBlank() } ?: "Échec de l'opération. Réessayez."
+            } finally {
+                busy = false
+            }
         }
     }
 
