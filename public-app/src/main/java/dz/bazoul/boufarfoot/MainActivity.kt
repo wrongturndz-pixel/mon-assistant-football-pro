@@ -35,10 +35,10 @@ private val Muted = Color(0xFF71827B)
 private val Canvas = Color(0xFFF5F8F6)
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
-private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?)
+private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String)
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals&is_published=eq.true&order=match_date.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals,scorers&is_published=eq.true&order=match_date.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -55,7 +55,9 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
         val array = JSONArray(body)
         (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
-            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"))
+            val scorerArray = o.optJSONArray("scorers") ?: JSONArray()
+            val scorerMap = buildMap { for (j in 0 until scorerArray.length()) { val scorer = scorerArray.optJSONObject(j) ?: continue; val name = scorer.optString("name").trim(); val goals = scorer.optInt("goals", 0); if (name.isNotBlank() && goals > 0) put(name, goals) } }
+            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap)
         }
     } finally { connection.disconnect() }
 }
@@ -123,8 +125,8 @@ private fun BoufaraApp() {
                 containerColor = Canvas,
                 bottomBar = {
                     NavigationBar(containerColor = Color.White) {
-                        val labels = if (arabic) listOf("الرئيسية", "المباريات", "الفريق", "الأخبار") else listOf("Accueil", "Matchs", "Effectif", "Infos")
-                        val icons = listOf(Icons.Filled.Home, Icons.Filled.SportsSoccer, Icons.Filled.Groups, Icons.Filled.Campaign)
+                        val labels = if (arabic) listOf("الرئيسية", "المباريات", "الفريق", "الإحصائيات", "الأخبار") else listOf("Accueil", "Matchs", "Effectif", "Stats", "Infos")
+                        val icons = listOf(Icons.Filled.Home, Icons.Filled.SportsSoccer, Icons.Filled.Groups, Icons.Filled.BarChart, Icons.Filled.Campaign)
                         labels.forEachIndexed { i, label ->
                             NavigationBarItem(selected = selected == i, onClick = { selected = i }, icon = { Icon(icons[i], contentDescription = label) }, label = { Text(label, fontSize = 10.sp) })
                         }
