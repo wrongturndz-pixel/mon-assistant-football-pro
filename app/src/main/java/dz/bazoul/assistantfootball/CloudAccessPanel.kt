@@ -317,6 +317,87 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
     return posts.length()
 }
 
+
+/**
+ * Ajoute les fichiers photo réels à la sauvegarde cloud.
+ * Les chemins privés Android ne sont jamais considérés comme des fichiers cloud.
+ */
+private fun cloudBackupIncludingPlayerPhotos(context: Context, backup: String): String {
+    val root = JSONObject(backup)
+    val players = root.optJSONArray("players") ?: JSONArray()
+    for (i in 0 until players.length()) {
+        val player = players.optJSONObject(i) ?: continue
+        player.remove("photo_backup_base64")
+        player.remove("photo_backup_extension")
+        val rawUri = player.optString("photoUri").trim()
+        if (rawUri.isBlank()) continue
+        val bytes = runCatching {
+            val uri = Uri.parse(rawUri)
+            when (uri.scheme) {
+                "file" -> uri.path?.let { java.io.File(it).takeIf { file -> file.isFile }?.readBytes() }
+                else -> context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }
+        }.getOrNull()
+        if (bytes != null && bytes.isNotEmpty()) {
+            val mime = runCatching { context.contentResolver.getType(Uri.parse(rawUri)) }.getOrNull().orEmpty()
+            val extension = when {
+                mime.contains("png", true) -> "png"
+                mime.contains("webp", true) -> "webp"
+                else -> "jpg"
+            }
+            player.put("photo_backup_base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+            player.put("photo_backup_extension", extension)
+        } else {
+            // Ne pas sauvegarder un ancien chemin local qui ne pointe plus vers un fichier.
+            player.put("photoUri", "")
+        }
+    }
+    root.put("players", players)
+    return root.toString()
+}
+
+/**
+ * Réinstalle les photos dans le stockage privé de cette installation et
+ * remplace les anciens chemins Android par les nouveaux chemins locaux.
+ */
+private fun restorePlayerPhotosFromCloud(context: Context, backup: String): String {
+    val root = JSONObject(backup)
+    val players = root.optJSONArray("players") ?: JSONArray()
+    val directory = java.io.File(context.filesDir, "player_photos")
+    if (!directory.exists() && !directory.mkdirs()) {
+        throw IllegalStateException("Impossible de créer le dossier des photos des joueurs.")
+    }
+    for (i in 0 until players.length()) {
+        val player = players.optJSONObject(i) ?: continue
+        val encoded = player.optString("photo_backup_base64")
+        if (encoded.isNotBlank()) {
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            if (bytes.isNotEmpty()) {
+                val extension = player.optString("photo_backup_extension", "jpg")
+                    .lowercase(Locale.ROOT).takeIf { it in setOf("jpg", "jpeg", "png", "webp") } ?: "jpg"
+                val destination = java.io.File(directory, "player_restore_${System.currentTimeMillis()}_${i}.$extension")
+                destination.outputStream().use { it.write(bytes) }
+                if (!destination.isFile || destination.length() == 0L) {
+                    throw IllegalStateException("La photo du joueur ${player.optString("name")} n'a pas pu être restaurée.")
+                }
+                player.put("photoUri", Uri.fromFile(destination).toString())
+            }
+        } else {
+            // Compatibilité avec les anciennes sauvegardes : garder uniquement un fichier encore présent.
+            val raw = player.optString("photoUri").trim()
+            val existing = runCatching {
+                val uri = Uri.parse(raw)
+                if (uri.scheme == "file") uri.path?.let { java.io.File(it).takeIf { file -> file.isFile && file.length() > 0L } } else null
+            }.getOrNull()
+            if (existing == null) player.put("photoUri", "") else player.put("photoUri", Uri.fromFile(existing).toString())
+        }
+        player.remove("photo_backup_base64")
+        player.remove("photo_backup_extension")
+    }
+    root.put("players", players)
+    return root.toString()
+}
+
 private data class CloudAdmin(val id: String, val email: String, val role: String)
 
 @Composable
@@ -514,7 +595,8 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                     Button(enabled = !busy, onClick = {
                         runTask {
                             val backup = backupProvider()
-                            withContext(Dispatchers.IO) { cloudSaveWorkspace(token!!, userId, backup) }
+                            val backupWithPhotos = withContext(Dispatchers.IO) { cloudBackupIncludingPlayerPhotos(appContext, backup) }
+                            withContext(Dispatchers.IO) { cloudSaveWorkspace(token!!, userId, backupWithPhotos) }
                             val publishedCount = withContext(Dispatchers.IO) { cloudPublishMatches(token!!, backup) }
                             val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup, appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
                             message = "Sauvegarde envoyée : $publishedCount rencontre(s) et $playerCount joueur(s) publiés dans BOUFARA FOOT."
@@ -636,7 +718,15 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
             onDismissRequest = { pendingBackup = null },
             title = { Text("Confirmer la restauration") },
             text = { Text("Cette opération remplacera les données locales de cet appareil par la sauvegarde cloud. Continuer ?") },
-            confirmButton = { Button(onClick = { onRestore(pendingBackup!!); pendingBackup = null; message = "Données restaurées depuis le cloud." }) { Text("Restaurer") } },
+            confirmButton = { Button(enabled = !busy, onClick = {
+                val cloudBackup = pendingBackup ?: return@Button
+                runTask {
+                    val restoredBackup = withContext(Dispatchers.IO) { restorePlayerPhotosFromCloud(appContext, cloudBackup) }
+                    onRestore(restoredBackup)
+                    pendingBackup = null
+                    message = "Données et photos restaurées depuis le cloud."
+                }
+            }) { Text("Restaurer") } },
             dismissButton = { TextButton(onClick = { pendingBackup = null }) { Text("Annuler") } }
         )
     }
