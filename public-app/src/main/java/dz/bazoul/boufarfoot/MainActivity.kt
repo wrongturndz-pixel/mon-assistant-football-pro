@@ -170,6 +170,23 @@ private fun BoufaraApp() {
                         else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Échec de connexion au serveur", loadErrorDetail) }
                         else if (matches.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباريات التي يوافق المسؤول على نشرها." else "Les matchs apparaîtront ici après validation de leur publication dans Admin.") }
                         else items(matches) { match -> MatchPublicCard(match, arabic) }
+                    } else if (selected == 3) {
+                        val played = matches.filter { it.home != null && it.away != null }
+                        val wins = played.count { it.home!! > it.away!! }
+                        val draws = played.count { it.home == it.away }
+                        val losses = played.size - wins - draws
+                        val goalsFor = played.sumOf { it.home ?: 0 }
+                        val goalsAgainst = played.sumOf { it.away ?: 0 }
+                        val scorers = played.flatMap { it.scorers.entries }.groupBy { it.key }.mapValues { entry -> entry.value.sumOf { it.value } }.toList().sortedByDescending { it.second }
+                        val homeGames = played.filter { it.venue.contains("Domicile", true) }
+                        val awayGames = played.filter { it.venue.contains("Extérieur", true) || it.venue.contains("Exterieur", true) }
+                        item { SectionTitle(if (arabic) "إحصائيات الموسم" else "Statistiques de la saison", if (arabic) "أكابر وقدامى باعزول • 2026–2027" else "Séniors et vétérans de Bazoul • 2026–2027") }
+                        item { PublicStatsCard(if (arabic) "الحصيلة العامة" else "Bilan général", listOf((if (arabic) "المباريات الملعوبة" else "Matchs joués") to played.size.toString(), (if (arabic) "الانتصارات" else "Victoires") to wins.toString(), (if (arabic) "التعادلات" else "Nuls") to draws.toString(), (if (arabic) "الهزائم" else "Défaites") to losses.toString(), (if (arabic) "النقاط" else "Points") to (wins * 3 + draws).toString(), (if (arabic) "نسبة الفوز" else "Taux de victoire") to (if (played.isEmpty()) 0 else wins * 100 / played.size).toString() + " %")) }
+                        item { PublicStatsCard(if (arabic) "الفعالية الهجومية والدفاعية" else "Efficacité offensive et défensive", listOf((if (arabic) "الأهداف المسجلة" else "Buts marqués") to goalsFor.toString(), (if (arabic) "الأهداف المستقبلة" else "Buts encaissés") to goalsAgainst.toString(), (if (arabic) "فارق الأهداف" else "Différence de buts") to (if (goalsFor - goalsAgainst > 0) "+${goalsFor - goalsAgainst}" else (goalsFor - goalsAgainst).toString()), (if (arabic) "معدل التسجيل" else "Moyenne de buts marqués") to String.format(java.util.Locale.FRANCE, "%.2f", if (played.isEmpty()) 0.0 else goalsFor.toDouble() / played.size))) }
+                        item { PublicStatsCard(if (arabic) "داخل وخارج الديار" else "Domicile et extérieur", listOf((if (arabic) "مباريات داخل الديار" else "Matchs à domicile") to homeGames.size.toString(), (if (arabic) "انتصارات داخل الديار" else "Victoires à domicile") to homeGames.count { it.home!! > it.away!! }.toString(), (if (arabic) "مباريات خارج الديار" else "Matchs à l’extérieur") to awayGames.size.toString(), (if (arabic) "انتصارات خارج الديار" else "Victoires à l’extérieur") to awayGames.count { it.home!! > it.away!! }.toString())) }
+                        item { PublicStatsCard(if (arabic) "أفضل الهدافين" else "Meilleurs buteurs", if (scorers.isEmpty()) listOf((if (arabic) "البيانات" else "Information") to (if (arabic) "لا توجد بيانات هدافين" else "Aucun buteur renseigné")) else scorers.take(10).mapIndexed { index, entry -> (index + 1).toString() + ". " + entry.first to (entry.second.toString() + (if (arabic) " هدف" else " but(s)")) }) }
+                        item { PublicStatsCard(if (arabic) "قوام الفريق" else "Effectif", listOf((if (arabic) "عدد اللاعبين المنشورين" else "Joueurs publiés") to players.size.toString(), (if (arabic) "الأكابر" else "Séniors") to players.count { it.category.contains("Séniors", true) }.toString(), (if (arabic) "القدماء" else "Vétérans") to players.count { it.category.contains("Vétérans", true) }.toString())) }
+                        if (played.isEmpty()) item { PublicCard(Icons.Filled.Info, if (arabic) "لا توجد نتائج بعد" else "Pas encore de résultats", if (arabic) "أدخل النتائج في تطبيق الإدارة ثم انشرها لعرض الإحصائيات." else "Saisissez les scores dans l’application administrateur puis publiez-les pour alimenter les statistiques.") }
                     } else {
                         val title = when (selected) {
                             1 -> if (arabic) "المباريات والنتائج" else "Matchs et résultats"
@@ -197,6 +214,22 @@ private fun BoufaraApp() {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PublicStatsCard(title: String, rows: List<Pair<String, String>>) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            rows.forEachIndexed { index, row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(row.first, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(row.second, color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                if (index < rows.lastIndex) HorizontalDivider(color = Mint)
             }
         }
     }
