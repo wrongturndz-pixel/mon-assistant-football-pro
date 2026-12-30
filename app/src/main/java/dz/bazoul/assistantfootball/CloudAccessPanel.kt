@@ -218,6 +218,46 @@ private fun cloudPublishPlayers(token: String, backup: String): Int {
     if (code !in 200..299) throw IllegalStateException(runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty().ifBlank { "Publication de l’effectif impossible ($code)." })
     return posts.length()
 }
+private fun cloudPublishCallups(token: String, backup: String): Int {
+    val root = JSONObject(backup)
+    val callups = root.optJSONObject("callups") ?: JSONObject()
+    val players = root.optJSONArray("players") ?: JSONArray()
+    val playerMap = buildMap<String, JSONObject> { for (i in 0 until players.length()) { val p = players.optJSONObject(i) ?: continue; val name = p.optString("name").trim(); if (name.isNotBlank()) put(name, p) } }
+    val posts = JSONArray()
+    val keys = callups.keys()
+    while (keys.hasNext()) {
+        val label = keys.next()
+        val selected = callups.optJSONArray(label) ?: continue
+        val names = (0 until selected.length()).map { selected.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
+        if (names.isEmpty()) continue
+        val parts = label.split(" • ", limit = 2)
+        val opponent = parts.firstOrNull().orEmpty().trim()
+        val dateText = parts.getOrNull(1).orEmpty().trim()
+        if (opponent.isBlank()) continue
+        val parsedDate = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern -> runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull() }
+        val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
+        val publicPlayers = JSONArray()
+        names.forEach { name -> val p = playerMap[name] ?: return@forEach; publicPlayers.put(JSONObject().put("name", name).put("category", p.optString("category")).put("position", p.optString("position")).put("number", p.optString("number"))) }
+        if (publicPlayers.length() == 0) continue
+        val id = java.security.MessageDigest.getInstance("SHA-256").digest(label.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        posts.put(JSONObject().put("local_id", "callup_" + id).put("match_label", label).put("opponent", opponent).put("match_date", isoDate ?: JSONObject.NULL).put("players", publicPlayers).put("is_published", true))
+    }
+    val patch = (URL("$CLOUD_URL/rest/v1/public_callups?is_published=eq.true").openConnection() as HttpURLConnection)
+    patch.requestMethod = "PATCH"; patch.connectTimeout = 15000; patch.readTimeout = 20000
+    patch.setRequestProperty("apikey", CLOUD_KEY); patch.setRequestProperty("Authorization", "Bearer $token"); patch.setRequestProperty("Content-Type", "application/json"); patch.doOutput = true
+    patch.outputStream.use { it.write(JSONObject().put("is_published", false).toString().toByteArray(Charsets.UTF_8)) }
+    val patchCode = patch.responseCode; val patchRaw = (if (patchCode in 200..299) patch.inputStream else patch.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty(); patch.disconnect()
+    if (patchCode !in 200..299) throw IllegalStateException("Mise à jour des convocations impossible ($patchCode) : $patchRaw")
+    if (posts.length() == 0) return 0
+    val connection = (URL("$CLOUD_URL/rest/v1/public_callups?on_conflict=local_id").openConnection() as HttpURLConnection)
+    connection.requestMethod = "POST"; connection.connectTimeout = 15000; connection.readTimeout = 20000
+    connection.setRequestProperty("apikey", CLOUD_KEY); connection.setRequestProperty("Authorization", "Bearer $token"); connection.setRequestProperty("Content-Type", "application/json"); connection.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+    connection.doOutput = true; connection.outputStream.use { it.write(posts.toString().toByteArray(Charsets.UTF_8)) }
+    val code = connection.responseCode; val raw = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty(); connection.disconnect()
+    if (code !in 200..299) throw IllegalStateException("Publication des convocations impossible ($code) : $raw")
+    return posts.length()
+}
+
 private data class CloudAdmin(val id: String, val email: String, val role: String)
 
 @Composable
@@ -481,6 +521,12 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             Text("La gestion des invitations et des accès est réservée au propriétaire.", color = Muted)
                         }
                     }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider()) }
+                            message = "$count convocation(s) publiées dans BOUFARA FOOT. Seuls les noms, numéros et postes des joueurs convoqués sont visibles."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
                     OutlinedButton(onClick = { token = null; role = ""; admins = emptyList(); password = ""; clearCloudRefreshToken(appContext); message = "Vous êtes déconnecté." }, modifier = Modifier.fillMaxWidth()) { Text("Se déconnecter") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
