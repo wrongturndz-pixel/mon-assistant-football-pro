@@ -42,7 +42,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
-private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="")
+private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,formation,players&is_published=eq.true")
@@ -66,7 +66,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
             val ps = (0 until a.length()).mapNotNull { j ->
                 a.optJSONObject(j)?.let { p ->
                     val name = p.optString("name").trim()
-                    if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"), p.optString("photo_url"))
+                    if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"), p.optString("photo_url"), p.optBoolean("is_starter", false))
                 }
             }
             PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), o.optString("formation", "4-3-3"), ps)
@@ -301,10 +301,12 @@ private fun playerRole(player: PublicPlayer): Int {
 }
 
 private fun buildPublicLineup(players: List<PublicPlayer>, formation: String): Triple<PublicPlayer?, List<Pair<Float, List<PublicPlayer>>>, List<PublicPlayer>> {
+    val starters = players.filter { it.isStarter }
+    val substitutes = players.filterNot { it.isStarter }
     val parsed = formation.split("-").mapNotNull { it.trim().toIntOrNull() }
     val counts = if (parsed.size in 2..4 && parsed.all { it > 0 } && parsed.sum() == 10) parsed else listOf(4, 3, 3)
-    val goalkeeper = players.firstOrNull { playerRole(it) == 0 } ?: players.firstOrNull()
-    val remaining = players.filter { it != goalkeeper }.toMutableList()
+    val goalkeeper = starters.firstOrNull { playerRole(it) == 0 } ?: starters.firstOrNull()
+    val remaining = starters.filter { it != goalkeeper }.toMutableList()
     val lineRoles = when (counts.size) { 4 -> listOf(1, 2, 2, 3); 3 -> listOf(1, 2, 3); else -> listOf(1, 3) }
     val lines = mutableListOf<Pair<Float, List<PublicPlayer>>>()
     counts.forEachIndexed { index, count ->
@@ -315,8 +317,7 @@ private fun buildPublicLineup(players: List<PublicPlayer>, formation: String): T
         val x = .78f - (.52f * index / (counts.size - 1).toFloat())
         lines.add(x to filled)
     }
-    val starters = (listOfNotNull(goalkeeper) + lines.flatMap { it.second }).take(11)
-    return Triple(goalkeeper, lines, players.filter { it !in starters })
+    return Triple(goalkeeper, lines, substitutes)
 }
 
 private fun groupedPlayers(players: List<PublicPlayer>): List<Pair<String, List<PublicPlayer>>> {
