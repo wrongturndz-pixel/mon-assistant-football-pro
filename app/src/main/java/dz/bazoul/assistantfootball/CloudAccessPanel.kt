@@ -263,7 +263,7 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val label = keys.next()
         val selected = callups.optJSONArray(label) ?: continue
         val names = (0 until selected.length()).map { selected.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
-        if (names.isEmpty()) continue
+        if (players.length() == 0) continue
         val parts = label.split(" • ", limit = 2)
         val opponent = parts.firstOrNull().orEmpty().trim()
         val dateText = parts.getOrNull(1).orEmpty().trim()
@@ -271,15 +271,18 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val parsedDate = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern -> runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull() }
         val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
         val publicPlayers = JSONArray()
-        names.forEach { name ->
-            val p = playerMap[name] ?: return@forEach
+        for (i in 0 until players.length()) {
+            val p = players.optJSONObject(i) ?: continue
+            val name = p.optString("name").trim()
+            if (name.isBlank()) continue
             val photoId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + p.optString("category").lowercase(Locale.ROOT) + "|" + p.optString("number")).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
             val photoUrl = if (showPhoto) uploadPublicPlayerPhoto(context, token, p.optString("photoUri"), "players/$photoId") else null
             publicPlayers.put(JSONObject().put("name", name)
                 .put("category", if (showCategory) p.optString("category") else "")
                 .put("position", if (showPosition) p.optString("position") else "")
                 .put("number", if (showNumber) p.optString("number") else "")
-                .put("photo_url", photoUrl ?: JSONObject.NULL))
+                .put("photo_url", photoUrl ?: JSONObject.NULL)
+                .put("is_starter", name in names))
         }
         if (publicPlayers.length() == 0) continue
         val id = java.security.MessageDigest.getInstance("SHA-256").digest(label.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
