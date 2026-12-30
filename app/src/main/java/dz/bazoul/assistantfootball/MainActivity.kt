@@ -619,14 +619,28 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     fun role(p:Player):Int {
         val position=p.position.lowercase()
         return when {
-            "gardien" in position -> 0
-            "défenseur" in position || "defenseur" in position || "latéral" in position || "lateral" in position -> 1
+            "gardien" in position || "goal" in position -> 0
+            "défenseur" in position || "defenseur" in position || "latéral" in position || "lateral" in position || "arrière" in position || "arriere" in position -> 1
             "milieu" in position -> 2
-            "ailier" in position || "attaquant" in position -> 3
+            "ailier" in position || "attaquant" in position || "avant" in position -> 3
             else -> 4
         }
     }
-    val groups=listOf(0,1,2,3,4).map { role -> selected.filter { role(it)==role } }
+    val counts=formation.split("-").mapNotNull{it.toIntOrNull()}.take(3).let{if(it.size==3&&it.sum()==10)it else listOf(4,3,3)}
+    val goalkeeper=selected.filter{role(it)==0}.take(1)
+    val remaining=selected.filter{role(it)!=0}.toMutableList()
+    val tacticalLines=mutableListOf<Pair<Float,List<Player>>>()
+    val lineRoles=listOf(1,2,3)
+    val lineX=listOf(.75f,.51f,.27f)
+    counts.forEachIndexed{index,count->
+        val preferred=remaining.filter{role(it)==lineRoles[index]}.take(count)
+        preferred.forEach{remaining.remove(it)}
+        val filled=(preferred+remaining.take((count-preferred.size).coerceAtLeast(0))).take(count)
+        filled.forEach{remaining.remove(it)}
+        tacticalLines.add(lineX[index] to filled)
+    }
+    val starters=goalkeeper+tacticalLines.flatMap{it.second}
+    val substitutes=selected.filter{it !in starters}
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -645,20 +659,24 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 }
                 Text(tr("BUT ADVERSE"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).padding(start=3.dp))
                 Text(tr("VOTRE BUT"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).padding(end=3.dp))
-                val xPositions=listOf(.91f,.70f,.49f,.28f,.49f)
-                groups.forEachIndexed { groupIndex,members ->
-                    members.forEachIndexed { index,player ->
+                fun placeLine(x:Float,members:List<Player>){
+                    members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
-                        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.offset(x=maxWidth*xPositions[groupIndex]-25.dp,y=maxHeight*y-28.dp).width(58.dp)) {
+                        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.offset(x=maxWidth*x-25.dp,y=maxHeight*y-28.dp).width(58.dp)){
                             PlayerAvatar(player,30)
                             Text(player.name.substringBefore(" "),color=Color.White,fontSize=7.sp,fontWeight=FontWeight.Bold,maxLines=1)
                             if(player.number.isNotBlank())Text("#"+player.number,color=Accent,fontSize=7.sp,fontWeight=FontWeight.Bold)
                         }
                     }
                 }
-                if(selected.isEmpty()) Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
+                placeLine(.92f,goalkeeper)
+                tacticalLines.forEach{(x,members)->placeLine(x,members)}
+                if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
             }
-            Text(tr("Les joueurs sont placés selon le poste indiqué dans leur fiche."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+            Text(tr("Les joueurs titulaires sont répartis selon le système tactique sélectionné et leur poste."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+            if(substitutes.isNotEmpty()){
+                Text(tr("Remplaçants : ")+substitutes.joinToString(" • "){it.name+(if(it.number.isNotBlank())" (#"+it.number+")" else "")},color=Color.White.copy(alpha=.82f),fontSize=9.sp,lineHeight=13.sp)
+            }
         }
     }
 }
