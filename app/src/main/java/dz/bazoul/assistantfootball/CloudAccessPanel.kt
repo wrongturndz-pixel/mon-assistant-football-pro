@@ -508,8 +508,24 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = if (count == 0) "Aucune rencontre à publier." else "$count rencontre(s) publiées ou mises à jour dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier le calendrier et les résultats") }
-                    Text("Informations visibles dans BOUFARA FOOT", style = MaterialTheme.typography.titleSmall)
-                    Text("Cochez les éléments que vous autorisez à afficher sur les fiches des joueurs.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Publication de l'effectif et des joueurs convoqués", style = MaterialTheme.typography.titleSmall)
+                    Text("Gérez ici les deux publications destinées à BOUFARA FOOT.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val backup = backupProvider()
+                            val count = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup, appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
+                            message = if (count == 0) "Aucun joueur dans l’effectif local à publier." else "$count joueur(s) publié(s) dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier l'effectif dans BOUFARA FOOT") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider(), appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
+                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count liste(s) de joueurs convoqués publiée(s) dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
+                    Divider()
+                    Text("Informations affichées sur les fiches des joueurs", style = MaterialTheme.typography.titleSmall)
+                    Text("Cochez les informations à afficher pour l'effectif et les joueurs convoqués.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     listOf(
                         Triple("Photo du joueur", showPlayerPhoto, "photo"),
                         Triple("Catégorie (Séniors / Vétérans)", showPlayerCategory, "category"),
@@ -529,14 +545,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             Text(label, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
-                    Text("Le nom et prénom restent toujours visibles. Les modifications prennent effet lors de la prochaine publication de l’effectif ou des convocations.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(enabled = !busy, onClick = {
-                        runTask {
-                            val backup = backupProvider()
-                            val count = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup, appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
-                            message = if (count == 0) "Aucun joueur dans l’effectif local à publier." else "$count joueur(s) publié(s) dans BOUFARA FOOT."
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’effectif dans BOUFARA FOOT") }
+                    Text("Le nom et prénom restent toujours visibles. Les choix s'appliquent aux deux rubriques lors de leur prochaine publication.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(enabled = !busy, onClick = {
                         runTask {
                             val backup = backupProvider()
@@ -545,13 +554,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = "Statistiques actualisées : $matchCount rencontre(s) et $playerCount joueur(s). Les données sont prêtes dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier / actualiser les statistiques") }
-                    OutlinedButton(enabled = !busy, onClick = {
-                        runTask {
-                            val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider(), appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
-                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count liste(s) de joueurs convoqués publiée(s) dans BOUFARA FOOT."
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
-                    Text("Les convocations ne sont visibles dans BOUFARA FOOT qu’après cette publication volontaire. Les mêmes choix d’affichage s’appliquent aux fiches des joueurs convoqués.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text("Les convocations ne sont visibles dans BOUFARA FOOT qu’après leur publication volontaire.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
                         Divider()
                         Text("Inviter un administrateur", style = MaterialTheme.typography.titleSmall)
