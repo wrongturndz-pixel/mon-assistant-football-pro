@@ -167,7 +167,19 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
                                         message = who.optString("error", "Ce compte n'est pas autorisé.")
                                     } else {
                                         message = "Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}."
-                                        Divider()
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Icon(Icons.Default.Lock, null); Spacer(Modifier.width(7.dp)); Text(if (signupMode) "Créer mon compte" else "Se connecter") }
+                    TextButton(onClick = { signupMode = !signupMode }) {
+                        Text(if (signupMode) "J'ai déjà un compte : me connecter" else "Première connexion : créer un compte")
+                    }
+                } else {
+                    Text(signedEmail, style = MaterialTheme.typography.titleSmall)
+                    Text(if (role == "owner") "PROPRIÉTAIRE — gestion des accès et de l'équipe" else "ADMINISTRATEUR — gestion sportive et publications", color = Accent)
+                    Divider()
                     Text("Synchronisation de l'espace de travail", style = MaterialTheme.typography.titleSmall)
                     Text("La sauvegarde cloud contient les joueurs, les matchs, les séances et les convocations. La restauration remplace les données locales de cet appareil.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     Button(enabled = !busy, onClick = {
