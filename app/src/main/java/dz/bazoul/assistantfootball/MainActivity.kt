@@ -677,16 +677,27 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
             }
             Text(tr("Les joueurs titulaires sont répartis selon le système tactique sélectionné et leur poste."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+            Text(tr("TITULAIRES PAR POSTE") + " • " + starters.size,color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
+            listOf("Gardiens","Défenseurs","Milieux","Ailiers et attaquants","Autres postes").forEachIndexed { index, label ->
+                val members = starters.filter { role(it) == index }.sortedWith(compareBy<Player> { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
+                if (members.isNotEmpty()) LineupRoleRow(tr(label),members,mode)
+            }
             Text(tr("REMPLAÇANTS") + " • " + substitutes.size,color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
             if(substitutes.isEmpty()) Text(tr("Aucun remplaçant parmi les joueurs convoqués."),color=Color.White.copy(alpha=.75f),fontSize=10.sp)
-            else substitutes.forEach { player ->
-                Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha=.08f),RoundedCornerShape(10.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    PlayerAvatar(player,42)
-                    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
-                        Text(player.name,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
-                        Text(player.position.ifBlank { tr("POSTE À PRÉCISER") },color=Color.White.copy(alpha=.7f),fontSize=9.sp)
+            else listOf("Gardiens","Défenseurs","Milieux","Ailiers et attaquants","Autres postes").forEachIndexed { index, label ->
+                val members = substitutes.filter { role(it) == index }.sortedWith(compareBy<Player> { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
+                if (members.isNotEmpty()) {
+                    Text(tr(label),color=Color.White.copy(alpha=.7f),fontSize=9.sp,fontWeight=FontWeight.Bold)
+                    members.forEach { player ->
+                        Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha=.08f),RoundedCornerShape(10.dp)).padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            PlayerAvatar(player,42)
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                Text(player.name,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                                Text(player.position.ifBlank { tr("POSTE À PRÉCISER") },color=Color.White.copy(alpha=.7f),fontSize=9.sp)
+                            }
+                            if(player.number.isNotBlank()) Text("#"+player.number,color=Accent,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+                        }
                     }
-                    if(player.number.isNotBlank()) Text("#"+player.number,color=Accent,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
                 }
             }
         }
