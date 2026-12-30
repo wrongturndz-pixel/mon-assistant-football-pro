@@ -43,9 +43,9 @@ private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="")
-private data class PublicCallup(val label:String,val opponent:String,val date:String,val players:List<PublicPlayer>)
+private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,players&is_published=eq.true")
+    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,formation,players&is_published=eq.true")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 15000
@@ -69,7 +69,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
                     if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"), p.optString("photo_url"))
                 }
             }
-            PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), ps)
+            PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), o.optString("formation", "4-3-3"), ps)
         }
     } finally { connection.disconnect() }
 }
@@ -274,20 +274,18 @@ private fun BoufaraApp() {
 }
 
 @Composable
+@Composable
 private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
-    val groups = groupedPlayers(callup.players)
+    val lineup = buildPublicLineup(callup.players, callup.formation)
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text((if (arabic) "مواجهة ضد " else "Match contre ") + callup.opponent, color = Forest, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s)", color = Muted, fontSize = 12.sp)
-            LandscapeCallupPitch(groups, arabic)
+            Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s) • " + callup.formation, color = Muted, fontSize = 12.sp)
+            LandscapeCallupPitch(lineup.first, lineup.second, callup.formation, arabic)
             HorizontalDivider(color = Mint)
-            groups.forEach { (label, players) ->
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(if (arabic) arabicPositionLabel(label) else label.uppercase(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    players.forEach { player -> PublicPlayerCard(player, arabic) }
-                }
-            }
+            Text(if (arabic) "الاحتياطيون • " + lineup.third.size else "REMPLAÇANTS • " + lineup.third.size, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            if (lineup.third.isEmpty()) Text(if (arabic) "لا يوجد لاعبون احتياطيون ضمن القائمة المنشورة." else "Aucun remplaçant dans la liste publiée.", color = Muted, fontSize = 12.sp)
+            else lineup.third.forEach { player -> PublicPlayerCard(player, arabic) }
         }
     }
 }
@@ -301,6 +299,25 @@ private fun playerRole(player: PublicPlayer): Int {
         "ailier" in p || "attaquant" in p || "avant" in p -> 3
         else -> 4
     }
+}
+
+private fun buildPublicLineup(players: List<PublicPlayer>, formation: String): Triple<PublicPlayer?, List<Pair<Float, List<PublicPlayer>>>, List<PublicPlayer>> {
+    val parsed = formation.split("-").mapNotNull { it.trim().toIntOrNull() }
+    val counts = if (parsed.size in 2..4 && parsed.all { it > 0 } && parsed.sum() == 10) parsed else listOf(4, 3, 3)
+    val goalkeeper = players.firstOrNull { playerRole(it) == 0 } ?: players.firstOrNull()
+    val remaining = players.filter { it != goalkeeper }.toMutableList()
+    val lineRoles = when (counts.size) { 4 -> listOf(1, 2, 2, 3); 3 -> listOf(1, 2, 3); else -> listOf(1, 3) }
+    val lines = mutableListOf<Pair<Float, List<PublicPlayer>>>()
+    counts.forEachIndexed { index, count ->
+        val preferred = remaining.filter { playerRole(it) == lineRoles[index] }.take(count)
+        preferred.forEach { remaining.remove(it) }
+        val filled = (preferred + remaining.take((count - preferred.size).coerceAtLeast(0))).take(count)
+        filled.forEach { remaining.remove(it) }
+        val x = .78f - (.52f * index / (counts.size - 1).toFloat())
+        lines.add(x to filled)
+    }
+    val starters = (listOfNotNull(goalkeeper) + lines.flatMap { it.second }).take(11)
+    return Triple(goalkeeper, lines, players.filter { it !in starters })
 }
 
 private fun groupedPlayers(players: List<PublicPlayer>): List<Pair<String, List<PublicPlayer>>> {
@@ -319,7 +336,12 @@ private fun arabicPositionLabel(label: String) = when (label) {
 }
 
 @Composable
-private fun LandscapeCallupPitch(groups: List<Pair<String, List<PublicPlayer>>>, arabic: Boolean) {
+private fun LandscapeCallupPitch(
+    goalkeeper: PublicPlayer?,
+    lines: List<Pair<Float, List<PublicPlayer>>>,
+    formation: String,
+    arabic: Boolean
+) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF176342))) {
         Canvas(Modifier.fillMaxSize()) {
             val line = Color.White.copy(alpha = .82f)
@@ -334,22 +356,25 @@ private fun LandscapeCallupPitch(groups: List<Pair<String, List<PublicPlayer>>>,
         }
         Text(if (arabic) "مرمى المنافس" else "BUT ADVERSE", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
         Text(if (arabic) "مرمى باعزول" else "BUT BAZOUL", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp))
-        val xPositions = mapOf("Gardiens" to .91f, "Défenseurs" to .70f, "Milieux de terrain" to .49f, "Ailiers et attaquants" to .28f, "Autres postes" to .50f)
-        groups.forEach { (label, members) ->
+        Text(formation, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+        @Composable fun placeLine(x: Float, members: List<PublicPlayer>) {
             members.forEachIndexed { index, player ->
                 val y = if (members.size == 1) .50f else .14f + (.72f * index / (members.size - 1).toFloat())
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(x = maxWidth * (xPositions[label] ?: .5f) - 22.dp, y = maxHeight * y - 24.dp).width(54.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(x = maxWidth * x - 22.dp, y = maxHeight * y - 24.dp).width(54.dp)) {
                     Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
                         if (player.photoUrl.isNotBlank()) AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.fillMaxSize().clip(CircleShape))
-                        else Text(player.number.ifBlank { "•" }, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        else Text(player.number.ifBlank { "•" }, color = Forest, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
-                    Text(player.name.substringBefore(" "), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1)
+                    Text(player.name.substringBefore(" "), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 7.sp, maxLines = 1)
                     if (player.number.isNotBlank()) Text("#" + player.number, color = Color.White, fontSize = 7.sp)
                 }
             }
         }
+        goalkeeper?.let { placeLine(.92f, listOf(it)) }
+        lines.forEach { (x, members) -> placeLine(x, members) }
     }
 }
+
 @Composable
 private fun PublicStatsCard(title: String, rows: List<Pair<String, String>>) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
