@@ -1,0 +1,1 @@
+Rebuild request: trigger GitHub Actions after the queued runner incident on 2026-12-30. No application source changes; the latest application code is already in the parent commit.
