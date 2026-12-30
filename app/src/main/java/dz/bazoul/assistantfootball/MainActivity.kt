@@ -659,7 +659,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 }
                 Text(tr("BUT ADVERSE"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).padding(start=3.dp))
                 Text(tr("VOTRE BUT"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).padding(end=3.dp))
-                fun placeLine(x:Float,members:List<Player>){
+                @Composable fun placeLine(x:Float,members:List<Player>){
                     members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
                         Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.offset(x=maxWidth*x-25.dp,y=maxHeight*y-28.dp).width(58.dp)){
@@ -675,7 +675,23 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
             }
             Text(tr("Les joueurs titulaires sont répartis selon le système tactique sélectionné et leur poste."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
             if(substitutes.isNotEmpty()){
-                Text(tr("Remplaçants : ")+substitutes.joinToString(" • "){it.name+(if(it.number.isNotBlank())" (#"+it.number+")" else "")},color=Color.White.copy(alpha=.82f),fontSize=9.sp,lineHeight=13.sp)
+                Text(tr("REMPLAÇANTS"),color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
+                substitutes.forEach { player ->
+                    Row(
+                        Modifier.fillMaxWidth().background(Color.White.copy(alpha=.08f),RoundedCornerShape(10.dp)).padding(8.dp),
+                        verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(10.dp)
+                    ) {
+                        PlayerAvatar(player,42)
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                            Text(player.name,color=Color.White,fontSize=11.sp,fontWeight=FontWeight.Bold)
+                            Text(player.position.ifBlank { tr("POSTE À PRÉCISER") },color=Color.White.copy(alpha=.7f),fontSize=9.sp)
+                        }
+                        if(player.number.isNotBlank()) {
+                            Text("#"+player.number,color=Accent,fontSize=12.sp,fontWeight=FontWeight.ExtraBold)
+                        }
+                    }
+                }
             }
         }
     }
