@@ -19,6 +19,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 private const val CLOUD_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val CLOUD_KEY = "sb_publishable_BSys4B3KJdFPsVcPz5iuQA_Uaz8rpnD"
@@ -90,6 +92,51 @@ private fun cloudLoadWorkspace(token: String): String? {
     if (code !in 200..299) throw IllegalStateException("Impossible de lire la sauvegarde cloud ($code).")
     val rows = JSONArray(raw)
     return if (rows.length() == 0) null else rows.optJSONObject(0)?.optJSONObject("payload")?.toString()
+}
+
+private fun cloudPublishMatches(token: String, backup: String): Int {
+    val matches = JSONObject(backup).optJSONArray("matches") ?: JSONArray()
+    val posts = JSONArray()
+    for (i in 0 until matches.length()) {
+        val match = matches.optJSONObject(i) ?: continue
+        val opponent = match.optString("opponent").trim()
+        val dateText = match.optString("date").trim()
+        if (opponent.isBlank() || dateText.isBlank()) continue
+        val parsedDate = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern ->
+            runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull()
+        } ?: throw IllegalStateException("Date invalide pour le match contre $opponent : $dateText")
+        val isoDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(parsedDate)
+        val venueText = match.optString("venue")
+        val venue = if (venueText.contains("extérieur", true) || venueText.contains("exterieur", true)) "Extérieur" else "Domicile"
+        val home = match.optInt("home", -1)
+        val away = match.optInt("away", -1)
+        posts.put(JSONObject()
+            .put("local_id", "admin_match_$i")
+            .put("opponent", opponent)
+            .put("match_date", isoDate)
+            .put("venue", venue)
+            .put("competition", match.optString("competition", "Amical"))
+            .put("home_goals", if (home >= 0) home else JSONObject.NULL)
+            .put("away_goals", if (away >= 0) away else JSONObject.NULL)
+            .put("is_published", true))
+    }
+    if (posts.length() == 0) return 0
+    val connection = (URL("$CLOUD_URL/rest/v1/public_match_posts?on_conflict=local_id").openConnection() as HttpURLConnection)
+    connection.requestMethod = "POST"
+    connection.connectTimeout = 15000
+    connection.readTimeout = 20000
+    connection.setRequestProperty("apikey", CLOUD_KEY)
+    connection.setRequestProperty("Authorization", "Bearer $token")
+    connection.setRequestProperty("Content-Type", "application/json")
+    connection.setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+    connection.doOutput = true
+    connection.outputStream.use { it.write(posts.toString().toByteArray(Charsets.UTF_8)) }
+    val code = connection.responseCode
+    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+    val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+    connection.disconnect()
+    if (code !in 200..299) throw IllegalStateException(runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty().ifBlank { "Publication des matchs impossible ($code)." })
+    return posts.length()
 }
 
 private data class CloudAdmin(val id: String, val email: String, val role: String)
@@ -200,6 +247,13 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
                             else { pendingBackup = cloudBackup; message = "Sauvegarde trouvée : confirmez avant de remplacer les données locales." }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Restaurer depuis le cloud") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val count = withContext(Dispatchers.IO) { cloudPublishMatches(token!!, backupProvider()) }
+                            message = if (count == 0) "Aucune rencontre à publier." else "$count rencontre(s) publiées ou mises à jour dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier le calendrier et les résultats") }
+                    Text("Seules les informations des rencontres (adversaire, date, lieu, compétition et score) sont publiées. Les convocations, compositions et notes restent privées.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
                         Divider()
