@@ -474,7 +474,14 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : ") +tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;db.setPref("tactic",it);open=false})}}}}
                         callupRefresh
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
-                        val pickedNames=(0 until picked.length()).map{picked.optString(it)}
+                        // Nettoyer les anciennes sélections : ne garder que les joueurs encore présents dans l’effectif, sans doublons.
+                        val pickedNames=(0 until picked.length()).map{picked.optString(it)}.distinct().filter{n->players.any{it.name==n}}.take(11)
+                        if(pickedNames.size != picked.length()) {
+                            val cleaned=JSONArray()
+                            pickedNames.forEach{cleaned.put(it)}
+                            callups.put(matchKey,cleaned)
+                            db.saveCallups(callups)
+                        }
                         val pickedPlayers=pickedNames.mapNotNull{n->players.firstOrNull{it.name==n}}
                         val substitutes=players.filter{it.name !in pickedNames}
                         item{PanelCard("TITULAIRES",pickedPlayers.size.toString()+" / 11 titulaire(s)","Cochez les 11 titulaires. Tous les joueurs non cochés seront automatiquement remplaçants.")}
