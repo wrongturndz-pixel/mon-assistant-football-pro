@@ -276,10 +276,22 @@ private class Store(c:Context) {
     fun setBool(key:String,value:Boolean){p.edit().putBoolean(key,value).apply()}
 }
 
-class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{FootballApp(this)}}}
+class MainActivity:ComponentActivity(){
+    private var pendingAuthCallback by mutableStateOf<String?>(null)
+    override fun onCreate(savedInstanceState:Bundle?){
+        super.onCreate(savedInstanceState)
+        pendingAuthCallback = intent?.dataString
+        setContent { FootballApp(this, pendingAuthCallback) { pendingAuthCallback = null } }
+    }
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingAuthCallback = intent.dataString
+    }
+}
 
 @Composable
-fun FootballApp(context:Context){
+fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackConsumed:()->Unit = {}){
     val db=remember{Store(context)}
     val players=remember{mutableStateListOf<Player>().apply{addAll(db.players())}}
     val matches=remember{mutableStateListOf<MatchItem>().apply{addAll(db.matches())}}
@@ -366,7 +378,7 @@ fun FootballApp(context:Context){
                         item{PanelCard("EFFECTIF",players.count{it.category.contains("Séniors")}.toString()+" Séniors • "+players.count{it.category.contains("Vétérans") }+" Vétérans","Un joueur peut appartenir aux deux catégories.")}
                     }
                     "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size,onOpenCloud={tab="Espace en ligne"},onAppearanceChanged={value->val light=value=="Clair";Navy=if(light)LightNavy else DarkNavy;Panel=if(light)LightPanel else DarkPanel;Muted=if(light)Color(0xFF596879) else Color(0xFF9EADBD);PrimaryText=if(light)Color(0xFF172334) else Color(0xFFF7F9FC);Accent=if(light)Color(0xFF855500) else BaseGold;appAppearance=value},onLanguageChanged={appLanguage=it}){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
-                    "Espace en ligne"->{ item{CloudAccessPanel(backupProvider={db.backup()},onRestore={backup->db.restoreBackup(backup);players.clear();players.addAll(db.players());matches.clear();matches.addAll(db.matches());trainings.clear();trainings.addAll(db.trainings());val restored=db.callups();val oldKeys=callups.keys();while(oldKeys.hasNext())callups.remove(oldKeys.next());val newKeys=restored.keys();while(newKeys.hasNext()){val key=newKeys.next();callups.put(key,restored.optJSONArray(key))};seasonName=db.pref("season","2026–2027");callupRefresh++})} }
+                    "Espace en ligne"->{ item{CloudAccessPanel(backupProvider={db.backup()},onRestore={backup->db.restoreBackup(backup);players.clear();players.addAll(db.players());matches.clear();matches.addAll(db.matches());trainings.clear();trainings.addAll(db.trainings());val restored=db.callups();val oldKeys=callups.keys();while(oldKeys.hasNext())callups.remove(oldKeys.next());val newKeys=restored.keys();while(newKeys.hasNext()){val key=newKeys.next();callups.put(key,restored.optJSONArray(key))};seasonName=db.pref("season","2026–2027");callupRefresh++},authCallbackUri=authCallbackUri,onAuthCallbackConsumed=onAuthCallbackConsumed)} }
                     "À propos"->{
                         item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
