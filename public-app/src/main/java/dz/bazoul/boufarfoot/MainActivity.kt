@@ -39,14 +39,32 @@ private data class PublicMatch(val opponent:String,val date:String,val venue:Str
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,players&is_published=eq.true&order=match_date.asc")
-    val connection = (url.openConnection() as HttpURLConnection).apply { requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000; setRequestProperty("apikey", SUPABASE_KEY); setRequestProperty("Authorization", "Bearer $SUPABASE_KEY") }
+    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,players&is_published=eq.true")
+    val connection = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 15000
+        readTimeout = 15000
+        setRequestProperty("apikey", SUPABASE_KEY)
+        setRequestProperty("Authorization", "Bearer $SUPABASE_KEY")
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("Accept-Profile", "public")
+    }
     try {
         val code = connection.responseCode
         val body = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw IllegalStateException("Supabase HTTP $code : $body")
+        if (code !in 200..299) throw IllegalStateException("Erreur serveur convocations (HTTP $code) : $body")
         val array = JSONArray(body)
-        (0 until array.length()).map { i -> val o = array.getJSONObject(i); val a = o.optJSONArray("players") ?: JSONArray(); val ps = (0 until a.length()).mapNotNull { j -> a.optJSONObject(j)?.let { PublicPlayer(it.optString("name"),it.optString("category"),it.optString("position"),it.optString("number")) } }; PublicCallup(o.optString("match_label"),o.optString("opponent"),o.optString("match_date"),ps) }
+        (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            val a = o.optJSONArray("players") ?: JSONArray()
+            val ps = (0 until a.length()).mapNotNull { j ->
+                a.optJSONObject(j)?.let { p ->
+                    val name = p.optString("name").trim()
+                    if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"))
+                }
+            }
+            PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), ps)
+        }
     } finally { connection.disconnect() }
 }
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
