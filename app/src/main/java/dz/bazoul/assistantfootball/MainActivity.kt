@@ -253,6 +253,18 @@ private fun tr(value:String):String = if(AppLanguage=="العربية") arabicUi
 
 private const val CREATOR_PHOTO_B64 = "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"
 
+
+private fun persistPlayerPhoto(context: Context, source: Uri): String {
+    return runCatching {
+        val directory = java.io.File(context.filesDir, "player_photos").apply { mkdirs() }
+        val destination = java.io.File(directory, "player_${System.currentTimeMillis()}.jpg")
+        context.contentResolver.openInputStream(source)?.use { input ->
+            destination.outputStream().use { output -> input.copyTo(output) }
+        } ?: throw java.io.IOException("Impossible de lire la photo sélectionnée")
+        Uri.fromFile(destination).toString()
+    }.getOrElse { "" }
+}
+
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
 data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="")
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
@@ -352,7 +364,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var selectedPhotoUri by remember{mutableStateOf("")}
     var callupRefresh by remember{mutableIntStateOf(0)}
     var displayMode by remember{mutableStateOf("Photo + N°")}
-    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{runCatching{context.contentResolver.takePersistableUriPermission(it,Intent.FLAG_GRANT_READ_URI_PERMISSION)};selectedPhotoUri=it.toString()} }
+    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{selectedPhotoUri=persistPlayerPhoto(context,it)} }
     val cameraLauncher=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){ bitmap ->
         bitmap?.let { image ->
             runCatching {
@@ -659,12 +671,26 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
 }
 
 @Composable private fun PlayerAvatar(player:Player,size:Int){
+    val safePhoto = remember(player.photoUri) {
+        runCatching {
+            val raw = player.photoUri.trim()
+            if (raw.isBlank()) null else {
+                val uri = Uri.parse(raw)
+                if (uri.scheme == "file") {
+                    val path = uri.path?.trim()
+                    if (!path.isNullOrBlank() && java.io.File(path).isFile) uri else null
+                } else uri
+            }
+        }.getOrNull()
+    }
     Surface(modifier=Modifier.size(size.dp),shape=CircleShape,color=Navy){
-        if(player.photoUri.isNotBlank())AsyncImage(
-            model=player.photoUri,
+        if(safePhoto!=null)AsyncImage(
+            model=safePhoto,
             contentDescription="Photo de "+player.name,
             contentScale=androidx.compose.ui.layout.ContentScale.Crop,
-            modifier=Modifier.fillMaxSize().clip(CircleShape)
+            modifier=Modifier.fillMaxSize().clip(CircleShape),
+            error=androidx.compose.ui.graphics.painter.ColorPainter(Navy),
+            fallback=androidx.compose.ui.graphics.painter.ColorPainter(Navy)
         )
         else Box(contentAlignment=Alignment.Center){Text(player.number.ifBlank{"?"},color=Accent,fontWeight=FontWeight.ExtraBold,fontSize=(size/2).sp)}
     }
