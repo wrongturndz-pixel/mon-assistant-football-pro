@@ -259,6 +259,8 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
             } else if (!access.isNullOrBlank()) {
                 runTask {
                     token = access
+                    val callbackRefresh = callback.getQueryParameter("refresh_token") ?: fragmentParams.getQueryParameter("refresh_token")
+                    if (!callbackRefresh.isNullOrBlank()) withContext(Dispatchers.IO) { saveCloudRefreshToken(appContext, callbackRefresh) }
                     val profile = withContext(Dispatchers.IO) { cloudRequest("/auth/v1/user", "GET", null, access) }
                     signedEmail = profile.optString("email")
                     userId = profile.optString("id")
@@ -288,6 +290,40 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
         }
     }
 
+    LaunchedEffect(Unit) {
+        val savedRefresh = withContext(Dispatchers.IO) { readCloudRefreshToken(appContext) }
+        if (!savedRefresh.isNullOrBlank() && token == null) {
+            runTask {
+                val refreshed = withContext(Dispatchers.IO) { cloudRequest("/auth/v1/token?grant_type=refresh_token", "POST", JSONObject().put("refresh_token", savedRefresh)) }
+                val access = refreshed.optString("access_token")
+                val rotated = refreshed.optString("refresh_token")
+                if (access.isBlank()) throw IllegalStateException("La session a expiré. Reconnectez-vous.")
+                val profile = withContext(Dispatchers.IO) { cloudRequest("/auth/v1/user", "GET", null, access) }
+                val bootstrap = withContext(Dispatchers.IO) { adminCall(access, "bootstrap_owner") }
+                val bootRole = bootstrap.optString("role")
+                val who = if (bootRole == "owner") bootstrap else withContext(Dispatchers.IO) { adminCall(access, "whoami") }
+                val restoredRole = who.optString("role")
+                if (restoredRole.isBlank()) {
+                    withContext(Dispatchers.IO) { clearCloudRefreshToken(appContext) }
+                    throw IllegalStateException("Ce compte n’est plus autorisé à gérer l’équipe.")
+                }
+                token = access
+                role = restoredRole
+                signedEmail = profile.optString("email")
+                userId = profile.optString("id")
+                if (rotated.isNotBlank()) withContext(Dispatchers.IO) { saveCloudRefreshToken(appContext, rotated) }
+                if (role == "owner") {
+                    val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
+                    val arr = list.optJSONArray("admins") ?: JSONArray()
+                    admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
+                }
+                val backup = backupProvider()
+                val matchCount = withContext(Dispatchers.IO) { cloudPublishMatches(access, backup) }
+                val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(access, backup) }
+                message = "Session restaurée automatiquement. $matchCount rencontre(s) et $playerCount joueur(s) synchronisés."
+            }
+        }
+    }
     fun refreshAdmins(activeToken: String) {
         runTask {
             val result = withContext(Dispatchers.IO) { adminCall(activeToken, "list_admins") }
@@ -324,6 +360,9 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                                     signupMode = false
                                 } else {
                                     token = access
+                                    result.optString("refresh_token").takeIf { it.isNotBlank() }?.let { refresh ->
+                                        withContext(Dispatchers.IO) { saveCloudRefreshToken(appContext, refresh) }
+                                    }
                                     signedEmail = result.optJSONObject("user")?.optString("email").orEmpty().ifBlank { email.trim() }
                                     userId = result.optJSONObject("user")?.optString("id").orEmpty()
                                     val bootstrap = withContext(Dispatchers.IO) { adminCall(access, "bootstrap_owner") }
@@ -332,6 +371,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                                     role = who.optString("role")
                                     if (role.isBlank()) {
                                         token = null
+                                        withContext(Dispatchers.IO) { clearCloudRefreshToken(appContext) }
                                         message = who.optString("error", "Ce compte n'est pas autorisé.")
                                     } else {
                                         if (role == "owner") {
@@ -433,7 +473,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             Text("La gestion des invitations et des accès est réservée au propriétaire.", color = Muted)
                         }
                     }
-                    OutlinedButton(onClick = { token = null; role = ""; admins = emptyList(); password = ""; message = "Vous êtes déconnecté." }, modifier = Modifier.fillMaxWidth()) { Text("Se déconnecter") }
+                    OutlinedButton(onClick = { token = null; role = ""; admins = emptyList(); password = ""; clearCloudRefreshToken(appContext); message = "Vous êtes déconnecté." }, modifier = Modifier.fillMaxWidth()) { Text("Se déconnecter") }
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(message, color = Muted, style = MaterialTheme.typography.bodySmall)
