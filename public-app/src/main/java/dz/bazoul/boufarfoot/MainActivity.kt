@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import coil.compose.AsyncImage
 
 private val Forest = Color(0xFF123D32)
 private val Green = Color(0xFF28A879)
@@ -37,7 +38,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
-private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String)
+private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="")
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,players&is_published=eq.true")
@@ -61,7 +62,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
             val ps = (0 until a.length()).mapNotNull { j ->
                 a.optJSONObject(j)?.let { p ->
                     val name = p.optString("name").trim()
-                    if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"))
+                    if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"), p.optString("photo_url"))
                 }
             }
             PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), ps)
@@ -94,7 +95,7 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
 }
 
 private suspend fun loadPublicPlayers():List<PublicPlayer> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_players?select=name,category,position,number&is_published=eq.true&order=category.asc,name.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_players?select=name,category,position,number,photo_url&is_published=eq.true&order=category.asc,name.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -111,7 +112,7 @@ private suspend fun loadPublicPlayers():List<PublicPlayer> = withContext(Dispatc
         val array = JSONArray(body)
         (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
-            PublicPlayer(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"))
+            PublicPlayer(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("photo_url"))
         }
     } finally { connection.disconnect() }
 }
@@ -272,8 +273,17 @@ private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
             HorizontalDivider(color = Mint)
             callup.players.forEachIndexed { index, player ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(34.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Text(player.number.ifBlank { (index + 1).toString() }, color = Forest, fontWeight = FontWeight.Bold) }
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(player.name, color = Ink, fontWeight = FontWeight.SemiBold); Text(player.position + " • " + player.category, color = Muted, fontSize = 11.sp) }
+                    if (player.photoUrl.isNotBlank()) {
+                        AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.size(42.dp).background(Mint, CircleShape).clip(CircleShape))
+                    } else {
+                        Box(Modifier.size(34.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Text(player.number.ifBlank { (index + 1).toString() }, color = Forest, fontWeight = FontWeight.Bold) }
+                    }
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(player.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                        val details = listOf(player.position, player.category).filter { it.isNotBlank() }.joinToString(" • ")
+                        if (details.isNotBlank()) Text(details, color = Muted, fontSize = 11.sp)
+                    }
+                    if (player.number.isNotBlank()) Text("#" + player.number, color = Forest, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -321,12 +331,17 @@ private fun PublicCard(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 private fun PublicPlayerCard(player: PublicPlayer, arabic: Boolean) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = Forest, modifier = Modifier.size(23.dp))
+            if (player.photoUrl.isNotBlank()) {
+                AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.size(58.dp).clip(CircleShape).background(Mint))
+            } else {
+                Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Person, contentDescription = null, tint = Forest, modifier = Modifier.size(23.dp))
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(player.name, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(listOf(player.category, player.position).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { if (arabic) "لاعب" else "Joueur" }, color = Muted, fontSize = 12.sp)
+                val details = listOf(player.category, player.position).filter { it.isNotBlank() }.joinToString(" • ")
+                if (details.isNotBlank()) Text(details, color = Muted, fontSize = 12.sp)
             }
             if (player.number.isNotBlank()) Text("#" + player.number, color = Forest, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
         }
