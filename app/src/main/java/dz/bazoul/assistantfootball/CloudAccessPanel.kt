@@ -1,5 +1,8 @@
 package dz.bazoul.assistantfootball
 
+import android.net.Uri
+import androidx.compose.runtime.LaunchedEffect
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
@@ -24,6 +27,7 @@ import java.util.Locale
 
 private const val CLOUD_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val CLOUD_KEY = "sb_publishable_BSys4B3KJdFPsVcPz5iuQA_Uaz8rpnD"
+private const val AUTH_REDIRECT_URL = "dz.bazoul.assistantfootball://auth-callback"
 
 private fun cloudRequest(path: String, method: String, body: JSONObject?, token: String? = null): JSONObject {
     val connection = (URL("$CLOUD_URL$path").openConnection() as HttpURLConnection)
@@ -142,7 +146,7 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
 private data class CloudAdmin(val id: String, val email: String, val role: String)
 
 @Composable
-fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) {
+fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, authCallbackUri: String? = null, onAuthCallbackConsumed: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -164,6 +168,43 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
             message = "Veuillez patienter…"
             try { task() } catch (e: Exception) { message = e.message ?: "Une erreur est survenue." }
             finally { busy = false }
+        }
+    }
+
+    LaunchedEffect(authCallbackUri) {
+        val raw = authCallbackUri
+        if (!raw.isNullOrBlank()) {
+            val callback = Uri.parse(raw)
+            val fragmentParams = Uri.parse("https://callback.invalid/?${callback.fragment.orEmpty()}")
+            val access = callback.getQueryParameter("access_token") ?: fragmentParams.getQueryParameter("access_token")
+            val errorText = callback.getQueryParameter("error_description") ?: fragmentParams.getQueryParameter("error_description")
+            if (!errorText.isNullOrBlank()) {
+                message = "Confirmation impossible : ${Uri.decode(errorText)}"
+            } else if (!access.isNullOrBlank()) {
+                runTask {
+                    token = access
+                    val bootstrap = withContext(Dispatchers.IO) { adminCall(access, "bootstrap_owner") }
+                    val bootRole = bootstrap.optString("role")
+                    val who = if (bootRole == "owner") bootstrap else withContext(Dispatchers.IO) { adminCall(access, "whoami") }
+                    role = who.optString("role")
+                    if (role.isBlank()) {
+                        token = null
+                        message = who.optString("error", "Lien validé, mais ce compte n'a pas de rôle administrateur.")
+                    } else {
+                        signedEmail = callback.getQueryParameter("email").orEmpty()
+                        userId = ""
+                        if (role == "owner") {
+                            val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
+                            val arr = list.optJSONArray("admins") ?: JSONArray()
+                            admins = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { CloudAdmin(it.optString("user_id"), it.optString("email"), it.optString("role")) } }
+                        }
+                        message = "Adresse confirmée. Connexion réussie : ${if (role == "owner") "Propriétaire" else "Administrateur"}."
+                    }
+                }
+            } else if (callback.getQueryParameter("code") != null) {
+                message = "Le lien a été ouvert, mais le code de session n'a pas pu être récupéré. Demandez un nouveau lien."
+            }
+            onAuthCallbackConsumed()
         }
     }
 
@@ -194,7 +235,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit) 
                         onClick = {
                             runTask {
                                 val result = withContext(Dispatchers.IO) {
-                                    if (signupMode) cloudRequest("/auth/v1/signup", "POST", JSONObject().put("email", email.trim()).put("password", password))
+                                    if (signupMode) cloudRequest("/auth/v1/signup?redirect_to=${Uri.encode(AUTH_REDIRECT_URL)}", "POST", JSONObject().put("email", email.trim()).put("password", password))
                                     else cloudRequest("/auth/v1/token?grant_type=password", "POST", JSONObject().put("email", email.trim()).put("password", password))
                                 }
                                 val access = result.optString("access_token")
