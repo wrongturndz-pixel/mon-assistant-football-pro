@@ -437,16 +437,17 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         val pickedNames=(0 until picked.length()).map{picked.optString(it)}
                         val pickedPlayers=pickedNames.mapNotNull{n->players.firstOrNull{it.name==n}}
-                        item{PanelCard("SÉLECTION OFFICIELLE",pickedPlayers.size.toString()+" joueur(s) convoqué(s)","Cochez ou décochez les joueurs. La sélection est enregistrée automatiquement.")}
+                        val substitutes=players.filter{it.name !in pickedNames}
+                        item{PanelCard("TITULAIRES",pickedPlayers.size.toString()+" / 11 titulaire(s)","Cochez les 11 titulaires. Tous les joueurs non cochés seront automatiquement remplaçants.")}
                         items(players){p->
                             val checked=pickedNames.contains(p.name)
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
-                                    Checkbox(checked=checked,onCheckedChange={v->
+                                    Checkbox(checked=checked,enabled=checked||pickedNames.size<11,onCheckedChange={v->
                                         val current=callups.optJSONArray(matchKey)?:JSONArray()
                                         val next=JSONArray()
                                         (0 until current.length()).forEach{if(current.optString(it)!=p.name)next.put(current.optString(it))}
-                                        if(v)next.put(p.name)
+                                        if(v && next.length()<11)next.put(p.name)
                                         callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
                                     })
                                     PlayerAvatar(p,42)
@@ -458,7 +459,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                             Text(tr("FEUILLE DE MATCH • ") +tactic,fontWeight=FontWeight.Bold,color=Accent)
                             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Photo + N°","Photo","N°").forEach{FilterChip(selected=displayMode==it,onClick={displayMode=it},label={Text(tr(it),fontSize=10.sp)})}}
-                            LineupPreview(pickedPlayers,tactic,displayMode)
+                            LineupPreview(players,pickedNames,tactic,displayMode)
                         }}
                     }
                     "Entraînements"->{
@@ -615,7 +616,9 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     }
 }
 
-@Composable private fun LineupPreview(selected:List<Player>,formation:String,mode:String){
+@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String){
+    val selected=allPlayers.filter{it.name in starterNames}
+    val substitutes=allPlayers.filter{it.name !in starterNames}
     fun role(p:Player):Int {
         val position=p.position.lowercase()
         return when {
@@ -641,7 +644,6 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
         tacticalLines.add(x to filled)
     }
     val starters=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
-    val substitutes=selected.filter{it !in starters}
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
