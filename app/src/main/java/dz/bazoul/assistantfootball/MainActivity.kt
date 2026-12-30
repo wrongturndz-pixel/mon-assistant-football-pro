@@ -697,7 +697,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
                 Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
             }
-            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF176342))) {
+            // Terrain plus haut pour réserver une zone lisible aux noms complets.
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF176342))) {
                 Canvas(Modifier.fillMaxSize()) {
                     val line=Color.White.copy(alpha=.85f); val stroke=1.7.dp.toPx()
                     drawRect(line,Offset(stroke*2,stroke*2),Size(size.width-stroke*4,size.height-stroke*4),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
@@ -712,10 +713,26 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 @Composable fun placeLine(x:Float,members:List<Player>){
                     members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
-                        Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.offset(x=maxWidth*x-25.dp,y=maxHeight*y-28.dp).width(58.dp)){
-                            PlayerAvatar(player,30)
-                            Text(player.name.substringBefore(" "),color=Color.White,fontSize=7.sp,fontWeight=FontWeight.Bold,maxLines=1)
-                            if(player.number.isNotBlank())Text("#"+player.number,color=Accent,fontSize=7.sp,fontWeight=FontWeight.Bold)
+                        Column(
+                            horizontalAlignment=Alignment.CenterHorizontally,
+                            verticalArrangement=Arrangement.spacedBy(2.dp),
+                            modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)
+                        ){
+                            PlayerAvatar(player,32)
+                            Text(
+                                player.name,
+                                modifier=Modifier.fillMaxWidth()
+                                    .background(Color(0xB8102C22),RoundedCornerShape(5.dp))
+                                    .padding(horizontal=3.dp,vertical=2.dp),
+                                color=Color.White,
+                                fontSize=8.sp,
+                                lineHeight=9.sp,
+                                fontWeight=FontWeight.Bold,
+                                textAlign=androidx.compose.ui.text.style.TextAlign.Center,
+                                maxLines=2,
+                                overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                            if(player.number.isNotBlank())Text("#"+player.number,color=Accent,fontSize=8.sp,fontWeight=FontWeight.ExtraBold)
                         }
                     }
                 }
