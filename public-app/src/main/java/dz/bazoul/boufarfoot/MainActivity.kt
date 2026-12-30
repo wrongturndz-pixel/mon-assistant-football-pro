@@ -282,9 +282,20 @@ private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
             Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s) • " + callup.formation, color = Muted, fontSize = 12.sp)
             LandscapeCallupPitch(lineup.first, lineup.second, callup.formation, arabic)
             HorizontalDivider(color = Mint)
-            Text(if (arabic) "الاحتياطيون • " + lineup.third.size else "REMPLAÇANTS • " + lineup.third.size, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            val starters = callup.players.filter { it.isStarter }
+            Text(if (arabic) "اللاعبون الأساسيون حسب المراكز • " + starters.size else "TITULAIRES PAR POSTE • " + starters.size, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            if (starters.isEmpty()) Text(if (arabic) "لا توجد تشكيلة أساسية منشورة." else "Aucun titulaire publié.", color = Muted, fontSize = 12.sp)
+            else groupedPlayers(starters).forEach { (label, members) ->
+                Text(if (arabic) arabicPositionLabel(label) else label, color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                members.forEach { player -> PublicPlayerCard(player, arabic) }
+            }
+            HorizontalDivider(color = Mint)
+            Text(if (arabic) "الاحتياطيون حسب المراكز • " + lineup.third.size else "REMPLAÇANTS PAR POSTE • " + lineup.third.size, color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
             if (lineup.third.isEmpty()) Text(if (arabic) "لا يوجد لاعبون احتياطيون ضمن القائمة المنشورة." else "Aucun remplaçant dans la liste publiée.", color = Muted, fontSize = 12.sp)
-            else lineup.third.forEach { player -> PublicPlayerCard(player, arabic) }
+            else groupedPlayers(lineup.third).forEach { (label, members) ->
+                Text(if (arabic) arabicPositionLabel(label) else label, color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                members.forEach { player -> PublicPlayerCard(player, arabic) }
+            }
         }
     }
 }
