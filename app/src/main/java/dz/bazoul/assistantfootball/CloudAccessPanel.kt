@@ -183,6 +183,9 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
             } else if (!access.isNullOrBlank()) {
                 runTask {
                     token = access
+                    val profile = withContext(Dispatchers.IO) { cloudRequest("/auth/v1/user", "GET", null, access) }
+                    signedEmail = profile.optString("email")
+                    userId = profile.optString("id")
                     val bootstrap = withContext(Dispatchers.IO) { adminCall(access, "bootstrap_owner") }
                     val bootRole = bootstrap.optString("role")
                     val who = if (bootRole == "owner") bootstrap else withContext(Dispatchers.IO) { adminCall(access, "whoami") }
@@ -191,8 +194,6 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                         token = null
                         message = who.optString("error", "Lien validé, mais ce compte n'a pas de rôle administrateur.")
                     } else {
-                        signedEmail = callback.getQueryParameter("email").orEmpty()
-                        userId = ""
                         if (role == "owner") {
                             val list = withContext(Dispatchers.IO) { adminCall(access, "list_admins") }
                             val arr = list.optJSONArray("admins") ?: JSONArray()
