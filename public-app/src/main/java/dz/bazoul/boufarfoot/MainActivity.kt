@@ -73,12 +73,18 @@ private fun BoufaraApp() {
     var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
+    var loadErrorDetail by remember { mutableStateOf("") }
     var refreshKey by remember { mutableIntStateOf(0) }
     LaunchedEffect(refreshKey) {
         loading = true
-        try { matches = loadPublicMatches(); loadError = false }
-        catch (_: Exception) { loadError = true }
-        finally { loading = false }
+        try {
+            matches = loadPublicMatches()
+            loadError = false
+            loadErrorDetail = ""
+        } catch (e: Exception) {
+            loadError = true
+            loadErrorDetail = "${e.javaClass.simpleName}: ${e.localizedMessage ?: "Erreur inconnue"}"
+        } finally { loading = false }
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Canvas, surface = Color.White, onPrimary = Color.White, onBackground = Ink, onSurface = Ink)) {
@@ -128,7 +134,7 @@ private fun BoufaraApp() {
                         item { PublicCard(Icons.Filled.Campaign, if (arabic) "لا توجد أخبار منشورة حاليًا" else "Aucune actualité publiée pour le moment", if (arabic) "ستظهر هنا الإعلانات والأخبار التي ينشرها المسؤول." else "Les annonces validées par l'administration apparaîtront ici.") }
                         item { SectionTitle(if (arabic) "المباريات المنشورة" else "CALENDRIER PUBLIC", if (arabic) "المباريات القادمة والنتائج" else "Rencontres validées par le club") }
                         if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل المباريات" else "Chargement des rencontres…", if (arabic) "يرجى الانتظار" else "Connexion à l'espace public.") }
-                        else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Connexion indisponible", if (arabic) "تحقق من اتصال الإنترنت ثم أعد فتح التطبيق." else "Vérifiez votre connexion Internet puis relancez l'application.") }
+                        else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Échec de connexion au serveur", loadErrorDetail) }
                         else if (matches.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباريات التي يوافق المسؤول على نشرها." else "Les matchs apparaîtront ici après validation de leur publication dans Admin.") }
                         else items(matches) { match -> MatchPublicCard(match, arabic) }
                     } else {
