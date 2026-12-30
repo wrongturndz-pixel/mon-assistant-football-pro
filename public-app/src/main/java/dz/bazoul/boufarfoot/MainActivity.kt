@@ -34,7 +34,7 @@ private val Ink = Color(0xFF172A25)
 private val Muted = Color(0xFF71827B)
 private val Canvas = Color(0xFFF5F8F6)
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
-private const val SUPABASE_KEY = "sb_publishable_BSys4B3KJdFPsVcPz5iuQA_Uaz8rpnD"
+private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?)
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals&is_published=eq.true&order=match_date.asc")
@@ -47,7 +47,10 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
         setRequestProperty("Accept", "application/json")
     }
     try {
-        val body = connection.inputStream.bufferedReader().use { it.readText() }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw IllegalStateException("Supabase HTTP $code : $body")
         val array = JSONArray(body)
         (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
