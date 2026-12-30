@@ -1,6 +1,16 @@
 package dz.bazoul.assistantfootball
 
 import android.net.Uri
+import android.content.Context
+import android.util.Base64
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import androidx.compose.ui.platform.LocalContext
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import java.security.KeyStore
 import androidx.compose.runtime.LaunchedEffect
 
 import androidx.compose.foundation.layout.*
@@ -29,6 +39,39 @@ private const val CLOUD_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val CLOUD_KEY = "sb_publishable_BSys4B3KJdFPsVcPz5iuQA_Uaz8rpnD"
 private const val AUTH_REDIRECT_URL = "dz.bazoul.assistantfootball://auth-callback"
 
+private const val CLOUD_SESSION_PREFS = "football_cloud_session"
+private const val CLOUD_SESSION_KEY = "refresh_token_enc"
+private const val CLOUD_KEY_ALIAS = "football_cloud_refresh_v1"
+
+private fun cloudKeystoreKey(): SecretKey {
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey(CLOUD_KEY_ALIAS, null) as? SecretKey)?.let { return it }
+    val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+    generator.init(KeyGenParameterSpec.Builder(CLOUD_KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build())
+    return generator.generateKey()
+}
+
+private fun saveCloudRefreshToken(context: Context, refreshToken: String) {
+    if (refreshToken.isBlank()) return
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.ENCRYPT_MODE, cloudKeystoreKey())
+    val encrypted = cipher.doFinal(refreshToken.toByteArray(Charsets.UTF_8))
+    val payload = cipher.iv + encrypted
+    context.getSharedPreferences(CLOUD_SESSION_PREFS, Context.MODE_PRIVATE).edit().putString(CLOUD_SESSION_KEY, Base64.encodeToString(payload, Base64.NO_WRAP)).apply()
+}
+
+private fun readCloudRefreshToken(context: Context): String? = runCatching {
+    val encoded = context.getSharedPreferences(CLOUD_SESSION_PREFS, Context.MODE_PRIVATE).getString(CLOUD_SESSION_KEY, null) ?: return null
+    val payload = Base64.decode(encoded, Base64.NO_WRAP)
+    require(payload.size > 12)
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.DECRYPT_MODE, cloudKeystoreKey(), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
+    String(cipher.doFinal(payload.copyOfRange(12, payload.size)), Charsets.UTF_8)
+}.getOrNull()
+
+private fun clearCloudRefreshToken(context: Context) {
+    context.getSharedPreferences(CLOUD_SESSION_PREFS, Context.MODE_PRIVATE).edit().remove(CLOUD_SESSION_KEY).apply()
+}
 private fun cloudRequest(path: String, method: String, body: JSONObject?, token: String? = null): JSONObject {
     val connection = (URL("$CLOUD_URL$path").openConnection() as HttpURLConnection)
     connection.requestMethod = method
@@ -122,6 +165,7 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
             .put("competition", match.optString("competition", "Amical"))
             .put("home_goals", if (home >= 0) home else JSONObject.NULL)
             .put("away_goals", if (away >= 0) away else JSONObject.NULL)
+            .put("scorers", runCatching { JSONArray(match.optString("scorers", "[]")) }.getOrElse { JSONArray() })
             .put("is_published", true))
     }
     if (posts.length() == 0) return 0
@@ -179,6 +223,7 @@ private data class CloudAdmin(val id: String, val email: String, val role: Strin
 @Composable
 fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, authCallbackUri: String? = null, onAuthCallbackConsumed: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var inviteEmail by remember { mutableStateOf("") }
