@@ -256,6 +256,34 @@ data class MatchItem(val opponent:String,val date:String,val venue:String,val co
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
 data class DeleteRequest(val kind:String,val index:Int,val label:String)
 
+private fun normalizedMatchDate(value:String):String? =
+    listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern ->
+        runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(value.trim()) }
+            .getOrNull()?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
+    }
+
+private fun sanitizeCallups(matches:JSONArray, source:JSONObject):JSONObject {
+    val valid = mutableSetOf<String>()
+    for (i in 0 until matches.length()) {
+        val match = matches.optJSONObject(i) ?: continue
+        val opponent = match.optString("opponent").trim()
+        val date = normalizedMatchDate(match.optString("date"))
+        if (opponent.isNotBlank() && date != null) valid.add(opponent.lowercase(Locale.ROOT) + "|" + date)
+    }
+    val clean = JSONObject()
+    val keys = source.keys()
+    while (keys.hasNext()) {
+        val label = keys.next()
+        val parts = label.split(" • ", limit = 2)
+        val opponent = parts.firstOrNull().orEmpty().trim()
+        val date = normalizedMatchDate(parts.getOrNull(1).orEmpty())
+        if (opponent.isNotBlank() && date != null && opponent.lowercase(Locale.ROOT) + "|" + date in valid) {
+            clean.put(label, source.optJSONArray(label) ?: JSONArray())
+        }
+    }
+    return clean
+}
+
 private class Store(c:Context) {
     private val p=c.getSharedPreferences("football_pro",Context.MODE_PRIVATE)
     fun players():List<Player>{ val a=arr("players"); return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{ o->Player(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("phone"),o.optString("photoUri"))}}}
@@ -268,7 +296,7 @@ private class Store(c:Context) {
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
     fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
-    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",data.optJSONArray("matches")?.toString()?: "[]");e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",data.optJSONObject("callups")?.toString()?: "{}");if(data.has("season"))e.putString("season",data.optString("season"));if(data.has("tactic"))e.putString("tactic",data.optString("tactic","4-3-3"));e.apply()}
+    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();val restoredMatches=data.optJSONArray("matches")?:JSONArray();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",restoredMatches.toString());e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",sanitizeCallups(restoredMatches,data.optJSONObject("callups")?:JSONObject()).toString());if(data.has("season"))e.putString("season",data.optString("season"));if(data.has("tactic"))e.putString("tactic",data.optString("tactic","4-3-3"));e.apply()}
     fun autoBackup(){if(p.getBoolean("auto_backup",true))p.edit().putString("automatic_backup",backup()).putLong("backup_time",System.currentTimeMillis()).apply()}
     fun pinHash():String=p.getString("pin_hash","")?:""
     fun setPin(value:String){p.edit().putString("pin_hash",if(value.isBlank())"" else java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it)}).apply()}
