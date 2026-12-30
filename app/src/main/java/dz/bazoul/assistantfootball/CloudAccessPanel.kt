@@ -427,6 +427,14 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = if (count == 0) "Aucun joueur dans l’effectif local à publier." else "$count joueur(s) publié(s) dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’effectif dans BOUFARA FOOT") }
+                    OutlinedButton(enabled = !busy, onClick = {
+                        runTask {
+                            val backup = backupProvider()
+                            val matchCount = withContext(Dispatchers.IO) { cloudPublishMatches(token!!, backup) }
+                            val playerCount = withContext(Dispatchers.IO) { cloudPublishPlayers(token!!, backup) }
+                            message = "Statistiques actualisées : $matchCount rencontre(s) et $playerCount joueur(s). Les données sont prêtes dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier / actualiser les statistiques") }
                     Text("Seuls les noms, catégories, postes et numéros des joueurs sont publiés. Les téléphones, photos, convocations, compositions et notes restent privés.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     Text("Remarque : les photos enregistrées uniquement sur cet appareil ne sont pas transférées.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
