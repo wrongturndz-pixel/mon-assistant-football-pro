@@ -1,6 +1,7 @@
 package dz.bazoul.boufarfoot
 
 import android.os.Bundle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -142,15 +143,20 @@ private fun BoufaraApp() {
             matches = loadPublicMatches()
             loadError = false
             loadErrorDetail = ""
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             loadError = true
             loadErrorDetail = "${e.javaClass.simpleName}: ${e.localizedMessage ?: "Erreur inconnue"}"
         } finally { loading = false }
         playersLoading = true
         try { players = loadPublicPlayers(); playersError = "" }
+        catch (e: CancellationException) { throw e }
         catch (e: Exception) { playersError = e.localizedMessage ?: "Erreur de chargement" }
         finally { playersLoading = false }
-        try { callups = loadPublicCallups(); callupsError = "" } catch (e: Exception) { callupsError = e.localizedMessage ?: "Erreur de chargement" }
+        try { callups = loadPublicCallups(); callupsError = "" }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { callupsError = e.localizedMessage ?: "Erreur de chargement" }
     }
     CompositionLocalProvider(LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Canvas, surface = Color.White, onPrimary = Color.White, onBackground = Ink, onSurface = Ink)) {
