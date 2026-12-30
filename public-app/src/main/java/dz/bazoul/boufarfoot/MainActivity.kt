@@ -175,8 +175,18 @@ private fun BoufaraApp() {
                             else -> if (arabic) "أخبار وإعلانات الفريق" else "Actualités et annonces"
                         }
                         item { SectionTitle(title, if (arabic) "معلومات ينشرها مسؤولو الفريق" else "Informations publiées par l'administration") }
-                        if (selected == 1 && matches.isNotEmpty()) items(matches) { match -> MatchPublicCard(match, arabic) }
-                        else item { PublicCard(if (selected == 2) Icons.Filled.Groups else Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
+                        if (selected == 1) {
+                            if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ التحميل" else "Chargement des matchs…", "") }
+                            else if (matches.isNotEmpty()) items(matches) { match -> MatchPublicCard(match, arabic) }
+                            else item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباريات" else "Aucun match publié", if (arabic) "ستظهر المباريات المنشورة هنا." else "Les rencontres publiées apparaîtront ici.") }
+                        } else if (selected == 2) {
+                            if (playersLoading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل اللاعبين" else "Chargement de l’effectif…", "") }
+                            else if (playersError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "خطأ في الاتصال" else "Erreur de chargement", playersError) }
+                            else if (players.isEmpty()) item { PublicCard(Icons.Filled.Groups, if (arabic) "لا يوجد لاعب منشور" else "Aucun joueur publié", if (arabic) "سيظهر اللاعبون بعد نشر القائمة من تطبيق الإدارة." else "Publiez l’effectif depuis l’application administrateur pour l’afficher ici.") }
+                            else items(players) { player -> PublicPlayerCard(player, arabic) }
+                        } else {
+                            item { PublicCard(Icons.Filled.Info, if (arabic) "لا توجد معلومات منشورة بعد" else "Aucune information publiée pour le moment", if (arabic) "ستُعرض هنا المعلومات التي يسمح المسؤول بنشرها." else "Les informations autorisées à la publication seront affichées ici.") }
+                        }
                     }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -212,6 +222,22 @@ private fun PublicCard(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
         }
     }
 }
+@Composable
+private fun PublicPlayerCard(player: PublicPlayer, arabic: Boolean) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Person, contentDescription = null, tint = Forest, modifier = Modifier.size(23.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(player.name, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(listOf(player.category, player.position).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { if (arabic) "لاعب" else "Joueur" }, color = Muted, fontSize = 12.sp)
+            }
+            if (player.number.isNotBlank()) Text("#" + player.number, color = Forest, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
 @Composable
 private fun MatchPublicCard(match: PublicMatch, arabic: Boolean) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
