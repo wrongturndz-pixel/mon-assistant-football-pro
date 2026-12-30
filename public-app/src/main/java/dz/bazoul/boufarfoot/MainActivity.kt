@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 
 private val Forest = Color(0xFF123D32)
@@ -353,7 +354,8 @@ private fun LandscapeCallupPitch(
     formation: String,
     arabic: Boolean
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF176342))) {
+    // Terrain volontairement plus haut : les étiquettes de noms disposent d'un espace dédié.
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(14.dp)).background(Color(0xFF176342))) {
         Canvas(Modifier.fillMaxSize()) {
             val line = Color.White.copy(alpha = .82f)
             val stroke = 2.dp.toPx()
@@ -371,13 +373,39 @@ private fun LandscapeCallupPitch(
         @Composable fun placeLine(x: Float, members: List<PublicPlayer>) {
             members.forEachIndexed { index, player ->
                 val y = if (members.size == 1) .50f else .14f + (.72f * index / (members.size - 1).toFloat())
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.offset(x = maxWidth * x - 22.dp, y = maxHeight * y - 24.dp).width(54.dp)) {
-                    Box(Modifier.size(30.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                        if (player.photoUrl.isNotBlank()) AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.fillMaxSize().clip(CircleShape))
-                        else Text(player.number.ifBlank { "•" }, color = Forest, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.offset(x = maxWidth * x - 39.dp, y = maxHeight * y - 31.dp).width(78.dp)
+                ) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        if (player.photoUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = player.photoUrl,
+                                contentDescription = player.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape)
+                            )
+                        } else {
+                            Text(player.number.ifBlank { "•" }, color = Forest, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        }
                     }
-                    Text(player.name.substringBefore(" "), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 7.sp, maxLines = 1)
-                    if (player.number.isNotBlank()) Text("#" + player.number, color = Color.White, fontSize = 7.sp)
+                    Text(
+                        player.name,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 8.sp,
+                        lineHeight = 9.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Color(0xB8102C22), RoundedCornerShape(5.dp))
+                            .padding(horizontal = 3.dp, vertical = 2.dp)
+                    )
+                    if (player.number.isNotBlank()) {
+                        Text("#" + player.number, color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }
@@ -429,7 +457,7 @@ private fun PublicPlayerCard(player: PublicPlayer, arabic: Boolean) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (player.photoUrl.isNotBlank()) {
-                AsyncImage(model = player.photoUrl, contentDescription = player.name, modifier = Modifier.size(58.dp).clip(CircleShape).background(Mint))
+                AsyncImage(model = player.photoUrl, contentDescription = player.name, contentScale = ContentScale.Crop, modifier = Modifier.size(58.dp).clip(CircleShape).background(Mint))
             } else {
                 Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Person, contentDescription = null, tint = Forest, modifier = Modifier.size(23.dp))
