@@ -677,8 +677,22 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
             if (raw.isBlank()) null else {
                 val uri = Uri.parse(raw)
                 if (uri.scheme == "file") {
-                    val path = uri.path?.trim()
-                    if (!path.isNullOrBlank() && java.io.File(path).isFile) uri else null
+                    val path = uri.path?.trim().orEmpty()
+                    if (path.isBlank()) null else {
+                        val original = java.io.File(path)
+                        // Répare les anciens chemins contenant un espace parasite
+                        // juste après /files/ ou au début du nom du fichier.
+                        val parent = original.parentFile
+                        val cleanName = original.name.trim()
+                        val candidates = listOfNotNull(
+                            original,
+                            parent?.let { java.io.File(it, cleanName) },
+                            parent?.let { java.io.File(it, cleanName.removePrefix(" ")) },
+                            parent?.let { java.io.File(it, "player_photos/$cleanName") }
+                        ).distinct()
+                        val existing = candidates.firstOrNull { it.isFile && it.length() > 0L }
+                        existing?.let { Uri.fromFile(it) }
+                    }
                 } else uri
             }
         }.getOrNull()
