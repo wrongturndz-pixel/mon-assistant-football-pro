@@ -631,40 +631,13 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     }
                     "Effectif"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Fiches joueurs"),fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Ajouter"))}}}
-                        item{Text("Maintenez la poignée d’un joueur puis faites-le glisser. Sa position dans la liste et son poste seront modifiés ensemble.",color=Muted,fontSize=11.sp)}
                         if(playerSyncMessage.isNotBlank()) item{Text(playerSyncMessage,color=Accent,fontSize=11.sp)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Toutes","Séniors","Vétérans").forEach{FilterChip(selected=filter==it,onClick={filter=it},label={Text(it)})}}}
                         val visible=players.filter{filter=="Toutes"||it.category.contains(filter)}
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
                         items(visible, key={it.name}){p->
-                            var dragDistance by remember(p.name){mutableFloatStateOf(0f)}
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,filter){
-                                detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
-                                    change.consume()
-                                    dragDistance += amount.y
-                                    val threshold=52.dp.toPx()
-                                    var changed=false
-                                    while(dragDistance >= threshold || dragDistance <= -threshold){
-                                        val direction=if(dragDistance>0f) 1 else -1
-                                        val currentVisible=players.filter{filter=="Toutes"||it.category.contains(filter)}
-                                        val currentIndex=currentVisible.indexOfFirst{it.name==p.name}
-                                        val targetIndex=currentIndex+direction
-                                        if(currentIndex<0 || targetIndex !in currentVisible.indices){dragDistance=0f;break}
-                                        val destination=currentVisible[targetIndex]
-                                        val from=players.indexOfFirst{it.name==p.name}
-                                        val target=players.indexOf(destination)
-                                        if(from<0||target<0){dragDistance=0f;break}
-                                        val moved=players[from].copy(position=destination.position)
-                                        players.removeAt(from)
-                                        players.add(target,moved)
-                                        dragDistance -= direction*threshold
-                                        changed=true
-                                    }
-                                    if(changed){db.savePlayers(players);playerRevision++;callupRefresh++}
-                                }
-                            }){
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
-                                    Icon(Icons.Default.DragHandle,contentDescription="Déplacer le joueur",tint=Accent,modifier=Modifier.padding(end=5.dp))
                                     PlayerAvatar(p,48)
                                     Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. ") +p.phone,color=Muted,fontSize=11.sp)}
                                     IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Accent)}
