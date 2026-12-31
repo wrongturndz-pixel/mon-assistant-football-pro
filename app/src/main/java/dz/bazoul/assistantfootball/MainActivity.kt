@@ -668,33 +668,14 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         val pickedPlayers=pickedNames.mapNotNull{n->players.firstOrNull{it.name==n}}
                         val substitutes=players.filter{it.name !in pickedNames}
                         item{PanelCard("TITULAIRES",pickedPlayers.size.toString()+" / 11 titulaire(s)","Cochez les 11 titulaires. Tous les joueurs non cochés seront automatiquement remplaçants.")}
+                        item{Text(tr("TITULAIRES"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}
                         val orderedConvocationPlayers=players.sortedWith(compareBy<Player>{val order=pickedNames.indexOf(it.name);if(order<0)Int.MAX_VALUE else order}.thenBy{it.name})
                         items(orderedConvocationPlayers, key={it.name}){p->
                             val checked=pickedNames.contains(p.name)
-                            var dragDistance by remember(p.name,matchKey){mutableFloatStateOf(0f)}
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,matchKey,checked){
-                                if(checked) detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
-                                    change.consume()
-                                    dragDistance+=amount.y
-                                    val threshold=48.dp.toPx()
-                                    while(dragDistance>=threshold||dragDistance<=-threshold){
-                                        val direction=if(dragDistance>0f)1 else -1
-                                        val current=callups.optJSONArray(matchKey)?:JSONArray()
-                                        val names=(0 until current.length()).map{current.optString(it)}.toMutableList()
-                                        val from=names.indexOf(p.name)
-                                        val to=from+direction
-                                        if(from<0||to !in names.indices){dragDistance=0f;break}
-                                        val moved=names.removeAt(from)
-                                        names.add(to,moved)
-                                        val next=JSONArray()
-                                        names.forEach{next.put(it)}
-                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
-                                        dragDistance-=direction*threshold
-                                    }
-                                }
-                            }){
-                                Row(Modifier.padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
-                                    if(checked)Icon(Icons.Default.DragHandle,contentDescription="Réorganiser les convoqués",tint=Accent,modifier=Modifier.padding(end=3.dp))
+                            var replaceMenu by remember(p.name,matchKey){mutableStateOf(false)}
+                            var positionMenu by remember(p.name){mutableStateOf(false)}
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth()){
+                                Row(Modifier.padding(horizontal=8.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
                                     Checkbox(checked=checked,enabled=checked||pickedNames.size<11,onCheckedChange={v->
                                         val current=callups.optJSONArray(matchKey)?:JSONArray()
                                         val next=JSONArray()
@@ -703,8 +684,42 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                         callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
                                     })
                                     PlayerAvatar(p,42)
-                                    Column(Modifier.weight(1f).padding(start=9.dp)){Text(p.name,fontWeight=FontWeight.SemiBold);Text(tr(p.position)+" • "+tr(p.category),color=Muted,fontSize=11.sp)}
-                                    Text(tr("N° ") +p.number,color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    Column(Modifier.weight(1f).padding(start=8.dp)){
+                                        Text(p.name,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                                        Text(tr(p.position)+" • N° "+p.number,color=Muted,fontSize=10.sp)
+                                        Text(if(checked)tr("TITULAIRE") else tr("REMPLAÇANT"),color=if(checked)Accent else Muted,fontSize=9.sp,fontWeight=FontWeight.Bold)
+                                    }
+                                    Box{
+                                        TextButton(onClick={positionMenu=true}){Text(tr("Poste"),fontSize=11.sp)}
+                                        DropdownMenu(positionMenu,{positionMenu=false}){
+                                            db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()}.forEach{pos->
+                                                DropdownMenuItem(text={Text(tr(pos))},onClick={
+                                                    val index=players.indexOfFirst{it.name==p.name}
+                                                    if(index>=0){players[index]=players[index].copy(position=pos);db.savePlayers(players);playerRevision++;callupRefresh++}
+                                                    positionMenu=false
+                                                })
+                                            }
+                                        }
+                                    }
+                                    if(checked)Box{
+                                        TextButton(onClick={replaceMenu=true}){Text(tr("Remplacer"),fontSize=10.sp)}
+                                        DropdownMenu(replaceMenu,{replaceMenu=false}){
+                                            substitutes.forEach{sub->
+                                                DropdownMenuItem(text={
+                                                    Row(verticalAlignment=Alignment.CenterVertically){
+                                                        PlayerAvatar(sub,30)
+                                                        Column(Modifier.padding(start=8.dp)){Text(sub.name,fontSize=12.sp);Text(tr(sub.position),fontSize=10.sp,color=Muted)}
+                                                    }
+                                                },onClick={
+                                                    val current=callups.optJSONArray(matchKey)?:JSONArray()
+                                                    val names=(0 until current.length()).map{current.optString(it)}.toMutableList()
+                                                    val index=names.indexOf(p.name)
+                                                    if(index>=0){names[index]=sub.name;val next=JSONArray();names.forEach{next.put(it)};callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++}
+                                                    replaceMenu=false
+                                                })
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -959,7 +974,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
                 Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
             }
-            // Terrain plus haut pour réserver une zone lisible aux noms complets.
+            // Terrain tactique en lecture seule : les changements se font avec les menus de la liste.
             BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF176342))) {
                 Canvas(Modifier.fillMaxSize()) {
                     val line=Color.White.copy(alpha=.85f); val stroke=1.7.dp.toPx()
@@ -980,26 +995,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         Column(
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(2.dp),
-                            modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)
-                                .pointerInput(player.name,x,fieldWidthPx){
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart={dragDelta=Offset.Zero},
-                                        onDragCancel={dragDelta=Offset.Zero},
-                                        onDragEnd={
-                                            val targetX=(x+dragDelta.x/fieldWidthPx).coerceIn(.05f,.95f)
-                                            val targetPosition=when{
-                                                targetX>.84f->allPlayers.firstOrNull{role(it)==0}?.position?.takeIf{it.isNotBlank()}?:"Gardien"
-                                                targetX>.62f->allPlayers.firstOrNull{role(it)==1}?.position?.takeIf{it.isNotBlank()}?:"Défenseur"
-                                                targetX>.42f->allPlayers.firstOrNull{role(it)==2}?.position?.takeIf{it.isNotBlank()}?:"Milieu"
-                                                else->allPlayers.firstOrNull{role(it)==3}?.position?.takeIf{it.isNotBlank()}?:"Attaquant"
-                                            }
-                                            if(targetPosition!=player.position)onPositionChange(player,targetPosition)
-                                            dragDelta=Offset.Zero
-                                        }
-                                    ){change,amount->change.consume();dragDelta+=amount}
-                                }
-                        ){
-                            PlayerAvatar(player,32)
+                            modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)\n                        ){\n                            PlayerAvatar(player,32)
                             Text(
                                 player.name,
                                 modifier=Modifier.fillMaxWidth()
