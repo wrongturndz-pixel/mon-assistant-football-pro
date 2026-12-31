@@ -285,13 +285,13 @@ private fun BoufaraApp() {
                                         }
                                         if (creatorBitmap != null) {
                                             Box(
-                                                modifier = Modifier.size(148.dp).clip(CircleShape).background(Mint),
+                                                modifier = Modifier.size(148.dp).background(Mint, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Image(
                                                     bitmap = creatorBitmap,
                                                     contentDescription = "Photo de CHATOUK Omar",
-                                                    modifier = Modifier.size(124.dp).clip(CircleShape),
+                                                    modifier = Modifier.size(124.dp),
                                                     contentScale = ContentScale.Fit
                                                 )
                                             }
