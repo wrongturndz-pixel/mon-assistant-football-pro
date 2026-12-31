@@ -17,6 +17,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -474,6 +476,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var editingPlayerIndex by remember{mutableIntStateOf(-1)}
     var selectedPhotoUri by remember{mutableStateOf("")}
     var callupRefresh by remember{mutableIntStateOf(0)}
+    var playerRevision by remember{mutableIntStateOf(0)}
+    var playerSyncMessage by remember{mutableStateOf("")}
     var displayMode by remember{mutableStateOf("Photo + N°")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{selectedPhotoUri=persistPlayerPhoto(context,it)} }
     var pdfPlayerName by remember{mutableStateOf<String?>(null)}
@@ -509,6 +513,17 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     val wins=played.count{it.home>it.away}
     val draws=played.count{it.home==it.away}
     val losses=played.size-wins-draws
+    LaunchedEffect(playerRevision) {
+        if (playerRevision > 0) {
+            playerSyncMessage = "Synchronisation de l’effectif avec BOUFARA FOOT…"
+            try {
+                val count = autoSyncPublicPlayers(context, db.backup())
+                playerSyncMessage = if (count == null) "Modification enregistrée. Ouvrez l’Espace en ligne pour publier l’effectif." else "$count joueur(s) synchronisé(s) avec BOUFARA FOOT."
+            } catch (e: Exception) {
+                playerSyncMessage = "Modification enregistrée sur cet appareil. Synchronisation publique en attente : ${e.message ?: "connexion indisponible"}"
+            }
+        }
+    }
     CompositionLocalProvider(LocalLayoutDirection provides if(appLanguage=="العربية") LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(colorScheme=if(appAppearance=="Clair") lightColorScheme(primary=Color(0xFF9A6A16),background=Navy,surface=Panel,onPrimary=Color.White,onBackground=PrimaryText,onSurface=PrimaryText) else darkColorScheme(primary=Accent,background=Navy,surface=Panel,onPrimary=Navy,onBackground=PrimaryText,onSurface=PrimaryText)){
         Scaffold(containerColor=Navy,bottomBar={
@@ -616,10 +631,39 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     }
                     "Effectif"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Fiches joueurs"),fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Ajouter"))}}}
+                        item{Text("Maintenez la poignée d’un joueur puis faites-le glisser. Sa position dans la liste et son poste seront modifiés ensemble.",color=Muted,fontSize=11.sp)}
+                        if(playerSyncMessage.isNotBlank()) item{Text(playerSyncMessage,color=Accent,fontSize=11.sp)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Toutes","Séniors","Vétérans").forEach{FilterChip(selected=filter==it,onClick={filter=it},label={Text(it)})}}}
                         val visible=players.filter{filter=="Toutes"||it.category.contains(filter)}
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
-                        items(visible){p->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,48);Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. ") +p.phone,color=Muted,fontSize=11.sp)};IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Accent)};IconButton(onClick={deleteRequest=DeleteRequest("player",players.indexOf(p),p.name)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}
+                        items(visible, key={it.name}){p->
+                            var dragDistance by remember(p.name){mutableFloatStateOf(0f)}
+                            val visibleIndex=visible.indexOf(p)
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,visibleIndex,visible.size){
+                                detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
+                                    change.consume()
+                                    dragDistance += amount.y
+                                    val threshold=52.dp.toPx()
+                                    if(dragDistance > threshold && visibleIndex < visible.lastIndex){
+                                        val from=players.indexOf(p); val target=players.indexOf(visible[visibleIndex+1])
+                                        if(from>=0&&target>=0){val destination=visible[visibleIndex+1];val moved=players[from].copy(position=destination.position);players.removeAt(from);players.add(target,moved);db.savePlayers(players);playerRevision++;callupRefresh++}
+                                        dragDistance=0f
+                                    } else if(dragDistance < -threshold && visibleIndex > 0){
+                                        val from=players.indexOf(p); val target=players.indexOf(visible[visibleIndex-1])
+                                        if(from>=0&&target>=0){val destination=visible[visibleIndex-1];val moved=players[from].copy(position=destination.position);players.removeAt(from);players.add(target,moved);db.savePlayers(players);playerRevision++;callupRefresh++}
+                                        dragDistance=0f
+                                    }
+                                }
+                            }){
+                                Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Icon(Icons.Default.DragHandle,contentDescription="Déplacer le joueur",tint=Accent,modifier=Modifier.padding(end=5.dp))
+                                    PlayerAvatar(p,48)
+                                    Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. ") +p.phone,color=Muted,fontSize=11.sp)}
+                                    IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Accent)}
+                                    IconButton(onClick={deleteRequest=DeleteRequest("player",players.indexOf(p),p.name)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}
+                                }
+                            }
+                        }
                     }
                     "Matchs"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Calendrier et résultats"),fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={matchDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Match"))}}}
