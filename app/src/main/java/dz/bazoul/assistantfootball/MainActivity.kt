@@ -554,39 +554,65 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     "Paramètres"->{ item{SettingsPanel(context,db,players.size,matches.size,trainings.size,onOpenCloud={tab="Espace en ligne"},onAppearanceChanged={value->val light=value=="Clair";Navy=if(light)LightNavy else DarkNavy;Panel=if(light)LightPanel else DarkPanel;Muted=if(light)Color(0xFF596879) else Color(0xFF9EADBD);PrimaryText=if(light)Color(0xFF172334) else Color(0xFFF7F9FC);Accent=if(light)Color(0xFF855500) else BaseGold;appAppearance=value},onLanguageChanged={appLanguage=it}){teamName=db.pref("team_name","Séniors et vétérans de Bazoul");seasonName=db.pref("season","2026–2027");playerCategories=db.pref("categories","Séniors,Vétérans,Séniors et vétérans").split(",").map{it.trim()}.filter{it.isNotBlank()};playerPositions=db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()};matchCompetitions=db.pref("competitions","Amical,Championnat,Coupe,Tournoi,Autre").split(",").map{it.trim()}.filter{it.isNotBlank()}}} }
                     "Espace en ligne"->{ item{CloudAccessPanel(backupProvider={db.backup()},onRestore={backup->db.restoreBackup(backup);players.clear();players.addAll(db.players());matches.clear();matches.addAll(db.matches());trainings.clear();trainings.addAll(db.trainings());val restored=db.callups();val oldKeys=callups.keys();while(oldKeys.hasNext())callups.remove(oldKeys.next());val newKeys=restored.keys();while(newKeys.hasNext()){val key=newKeys.next();callups.put(key,restored.optJSONArray(key))};seasonName=db.pref("season","2026–2027");callupRefresh++},authCallbackUri=authCallbackUri,onAuthCallbackConsumed=onAuthCallbackConsumed)} }
                     "À propos"->{
-                        item{Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){
-                                Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)){
-                                    Surface(color=Accent,shape=RoundedCornerShape(20.dp)){Box(Modifier.size(76.dp),contentAlignment=Alignment.Center){Icon(Icons.Default.SportsSoccer,null,tint=Navy,modifier=Modifier.size(46.dp))}}
-                                    Text(tr("MON ASSISTANT"),color=Accent,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                                    Text(tr("FOOTBALL PRO"),fontSize=25.sp,fontWeight=FontWeight.ExtraBold)
-                                    Text(teamName,color=Muted,fontSize=13.sp)
-                                    Text(tr("Saison sportive ") +seasonName,color=Accent,fontSize=12.sp,fontWeight=FontWeight.Bold)
-                                }
-                            }
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
-                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
-                                    Text(tr("À PROPOS DU CONCEPTEUR"),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                                        val creatorBitmap = remember { runCatching { BitmapFactory.decodeByteArray(Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT),0,Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull() }
-                                        if(creatorBitmap!=null) Box(Modifier.size(84.dp).background(Panel, CircleShape),contentAlignment=Alignment.Center){ androidx.compose.foundation.Image(bitmap=creatorBitmap,contentDescription="Photo de CHATOUK Omar",modifier=Modifier.size(68.dp),contentScale=androidx.compose.ui.layout.ContentScale.Fit,alignment=Alignment.Center) }
-                                        Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
-                                            Text(tr("CHATOUK Omar"),fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
-                                            Text(tr("Concepteur de Mon Assistant Football PRO"),color=Muted,fontSize=12.sp)
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = Panel),
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(15.dp)
+                                ) {
+                                    Text("LE CONCEPTEUR", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        val creatorBitmap = remember {
+                                            runCatching {
+                                                val bytes = Base64.decode(CREATOR_PHOTO_B64, Base64.DEFAULT)
+                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                            }.getOrNull()
+                                        }
+                                        if (creatorBitmap != null) {
+                                            androidx.compose.foundation.Image(
+                                                bitmap = creatorBitmap,
+                                                contentDescription = "Photo de CHATOUK Omar",
+                                                modifier = Modifier.size(width = 88.dp, height = 104.dp)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(Panel),
+                                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                                alignment = Alignment.Center
+                                            )
+                                        }
+                                        Column(
+                                            Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text("CHATOUK Omar", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = PrimaryText)
+                                            Text("Concepteur de Mon Assistant Football PRO", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                                            Text("Saison 2026–2027", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
+                                    HorizontalDivider(color = Muted.copy(alpha = .25f))
+                                    Text("L’APPLICATION", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text(
+                                        "Mon Assistant Football PRO accompagne l’organisation de l’équipe Séniors et vétérans de Bazoul.",
+                                        fontSize = 14.sp, lineHeight = 21.sp, color = PrimaryText
+                                    )
+                                    Text(
+                                        "L’application centralise la gestion des joueurs, la programmation des matchs, les résultats, les buteurs, les convocations, les compositions, les entraînements et les statistiques de la saison.",
+                                        fontSize = 14.sp, lineHeight = 21.sp, color = PrimaryText
+                                    )
+                                    Text(
+                                        "Un espace de gestion conçu pour suivre l’équipe tout au long de la saison sportive.",
+                                        fontSize = 12.sp, lineHeight = 18.sp, color = Muted
+                                    )
                                 }
                             }
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()){
-                                Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                                    Text(tr("PRÉSENTATION DE L’APPLICATION"),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.1.sp)
-                                    Text(tr("Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive."),fontSize=14.sp,lineHeight=21.sp)
-                                    Text(tr("Elle permet de gérer l’effectif et les fiches des joueurs, de programmer les rencontres, d’enregistrer les résultats et les buteurs, de préparer les convocations et les compositions d’équipe, de suivre les entraînements et de consulter des statistiques détaillées."),fontSize=14.sp,lineHeight=21.sp)
-                                    Text(tr("Son objectif est de centraliser les informations essentielles de l’équipe dans un outil pratique, clair et accessible, utilisable même hors connexion."),fontSize=14.sp,lineHeight=21.sp)
-                                }
-                            }
-                            Text(tr("MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul"),color=Muted,fontSize=10.sp)
-                        }}
+                        }
                     }
                     "Effectif"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Fiches joueurs"),fontSize=19.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={playerDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Ajouter"))}}}
