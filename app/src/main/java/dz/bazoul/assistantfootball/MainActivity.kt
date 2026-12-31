@@ -668,15 +668,38 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         val pickedPlayers=pickedNames.mapNotNull{n->players.firstOrNull{it.name==n}}
                         val substitutes=players.filter{it.name !in pickedNames}
                         item{PanelCard("TITULAIRES",pickedPlayers.size.toString()+" / 11 titulaire(s)","Cochez les 11 titulaires. Tous les joueurs non cochés seront automatiquement remplaçants.")}
-                        items(players){p->
+                        val orderedConvocationPlayers=players.sortedWith(compareBy<Player>{val order=pickedNames.indexOf(it.name);if(order<0)Int.MAX_VALUE else order}.thenBy{it.name})
+                        items(orderedConvocationPlayers, key={it.name}){p->
                             val checked=pickedNames.contains(p.name)
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth()){
+                            var dragDistance by remember(p.name,matchKey){mutableFloatStateOf(0f)}
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,matchKey,checked,pickedNames){
+                                if(checked) detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
+                                    change.consume()
+                                    dragDistance+=amount.y
+                                    val threshold=48.dp.toPx()
+                                    while(dragDistance>=threshold||dragDistance<=-threshold){
+                                        val direction=if(dragDistance>0f)1 else -1
+                                        val current=callups.optJSONArray(matchKey)?:JSONArray()
+                                        val names=(0 until current.length()).map{current.optString(it)}.toMutableList()
+                                        val from=names.indexOf(p.name)
+                                        val to=from+direction
+                                        if(from<0||to !in names.indices){dragDistance=0f;break}
+                                        val moved=names.removeAt(from)
+                                        names.add(to,moved)
+                                        val next=JSONArray()
+                                        names.forEach{next.put(it)}
+                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
+                                        dragDistance-=direction*threshold
+                                    }
+                                }
+                            }){
                                 Row(Modifier.padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                    if(checked)Icon(Icons.Default.DragHandle,contentDescription="Réorganiser les convoqués",tint=Accent,modifier=Modifier.padding(end=3.dp))
                                     Checkbox(checked=checked,enabled=checked||pickedNames.size<11,onCheckedChange={v->
                                         val current=callups.optJSONArray(matchKey)?:JSONArray()
                                         val next=JSONArray()
                                         (0 until current.length()).forEach{if(current.optString(it)!=p.name)next.put(current.optString(it))}
-                                        if(v && next.length()<11)next.put(p.name)
+                                        if(v&&next.length()<11)next.put(p.name)
                                         callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
                                     })
                                     PlayerAvatar(p,42)
