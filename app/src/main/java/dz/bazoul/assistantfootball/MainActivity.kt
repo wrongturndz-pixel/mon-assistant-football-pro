@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Base64
 import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfDocument
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
@@ -254,6 +257,114 @@ private fun tr(value:String):String = if(AppLanguage=="العربية") arabicUi
 private const val CREATOR_PHOTO_B64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABkRExYTEBkWFBYcGxkeJT4pJSIiJUw3Oi0+WlBfXllQV1ZkcJB6ZGqIbGqIbFZXfap+iJSZoaKhYXiwva+cu5CeoZr/2wBDARscHCUhJUkpKUmaZ1dnmpqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampqampr/wAARCACgAKADASIAAhEBAxEB/8QAGgAAAQUBAAAAAAAAAAAAAAAAAAECAwQFBv/EAC8QAAIBAgQFAwQBBQEAAAAAAAABAgMRBBIhMQVBUVKREyJhMkJxgbEGFCNioXL/xAAXAQEBAQEAAAAAAAAAAAAAAAAAAQID/8QAGxEBAQEBAAMBAAAAAAAAAAAAAAECERIhMSL/2gAMAwEAAhEDEQA/AOnyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgjr4mlh4OVSVrcjMq8ZlmtCCs9gNfLHtXgS0L2tG5iVeLSnFOM7dVYozx9W7yza1A6pRi9kvAZY9q8HMriVWmrU5tuS8Mt0OKV42hPK3a7bQG3lj2rwGWPavBWweNhiYJ/TLoWgEyx7V4DLHtXgUAEyx7V4DLHtXgUAEyx7V4DLHtXgUAAAAAAAACtjcVHD03r73sh+KxEMNRlUm7aaLqzlsVi515uUuYFnE4lSzZpZnyM+rU92j0T0GNt/AKGl1qRSOTtb5EbY6w5K62HTiNNp3JI1ZQmmwy6MT7dSdOLeFxbptWll1WppYXiknCKck5O+5z73HKpl0uVHZ4fExrbWvbqTHJYWtaazSaXwdPhasalGKUrtLUomAAAAAAAAAABtJNvRIDN43ivQw3pR+qpp+gMfimNeKrOz/xp2ijPvdj1GVWahHdmjh+GJe6fgzbxZOs3LOT9qY6NGryTN6GHhFWSRIqcVsjPk14uf8ARqpe6H7H06Unpr+GbrhF8kIqMVsrDq8ZMcLK2wk8LK2i3NnIlyGumuhOrxgywU82xFUw0oHROC6EboRe6L5Jxz8JyjLXRm1wzinpzUK30PS65FbHYKyc4LYz02vg1L1ix3Kakk07p7AZnA8U62HdKX1Q2/BpmkAAAAAAAHMcarerj5r7Ye1HTnHYl5sVV/8Ab/klFrhlC8s7RqlTAxy0l1LZzrpCpXHZQih9iKZYLD7AUMyhYcAEckRydmTMikiBkkpwafMw8VS9Oq1Y3NmZvEY6lzfaWJv6eqSjipQirqS1+Dozmv6edse1feDOlOrmAAAAAAAONmr4ibXc/wCTsjksTTdPGVo22kyVY0MHrFFxFThyvRzMt3tqzm6Q+I8rxxEM1r7EqqRfNAPEBST2aAAEYt7bkcq0FvIBZEchksVSWmbUj/uYuVt18APe5Q4itmXr32dytxGN6Kl0ZIVW4LLJxSn83X/DqjluDQc8fTkvtdzqTrHIAAFAAABDiavpQVnZydkc/wAQhUeIlVkt1ujX4g71aUStjIXoS12Rzt9ukz6GAVsLATESd8quPwmmFp9bCTnGN5SRFQuhOS0aQz+zqx1jUB1sRWU3SSpxinbS7ZVp1cVUrqDrTabX2pXAv0Yyg9XqXIv23KC9WErSafT5L1F3jf4IplV3VmVJQctIv9lnEPKmUo56klC6WvUHDlgov73cV4dwVlN/sqYuFSniMinPKua005E6jWp06cozk217oyKielpK0twxsb4Sp8K4tN5rO1mSV1mw9SL5xZJSxn8Ljkk53a00sdDhavq0VJ7rRmRgqaVBStuaHDm/8kejNS+0s/K6AAdHMAAAVcZBOpTn00KVW9SEorV6qxo4qN6V+juUIR9Os39sv+M56+uufhaSy0Ka/wBUNnC5K3ogVmSkRKHTQZ6Ti21ZN80tSwlqOy3IqtCkm9UWYKysErJ2CJRHWSasVfSSlexbqbjErkEfpuVm9el0K6et3dkyQrAhUbajrXi11QsmhE9GwlMpQ9KEYl/BRSU31ZTdpTvyj/JfwitRv1dzWfpr4mAAOjkAAABq6afMozik3BrZl4gr0m5Zoq/UzqNZqotmvkEK4uMrNWDmYrcOiO2GxFlqRTH7mPirIhqxk4NRbV+jI4VHTjlk27c3uUT1EhkdHqV61SU3aLlH8E1PM17tWBKmIwWiGyIGPcXohOZLTpyqyeW10WJS01mailuzQilGKS2RDh6DpvNLfkic3mcY1egAA0yAAAAAACtjI6xl+iq3Zl/ERzUZfGpQbMabyWL0uEpX2YkdtBk55FonJ9EZaOabGundarQh9epP7ZJdEO9Sce7wFmT3TaaYWcSCU5PW02xvqVo7Jv4YPFaU7bsWTuiCnKUk88Un8akuyInwR3L2CWkn82KMdzSwsctFX3eprLOkoAB0YAAAAAAAAAAJP6JfgzJaOxpy+l/gzZLW5nTUJFjd23yFemwy9pMw105x5oc31sIpXRXxWF9WLyyysNdTuSatePkbl53K+Gwjo6zlmZYb0FTpstPyPumiKWr1HxIh0Fdr5NdKySMqmvfH8mqdMs6AABpkAAAf/9k="
 
 
+
+private fun writeStatisticsPdf(
+    context:Context,
+    uri:Uri,
+    team:String,
+    season:String,
+    allMatches:List<MatchItem>,
+    players:List<Player>,
+    trainings:List<Training>,
+    selectedPlayer:String?
+):Boolean = runCatching {
+    val played=allMatches.filter{it.home>=0&&it.away>=0}
+    val matches=if(selectedPlayer.isNullOrBlank()) played else played.filter{parseScorerGoals(it.scorers).containsKey(selectedPlayer)}
+    val wins=matches.count{it.home>it.away}
+    val draws=matches.count{it.home==it.away}
+    val losses=matches.size-wins-draws
+    val gf=matches.sumOf{it.home}
+    val ga=matches.sumOf{it.away}
+    val scorerTotals=linkedMapOf<String,Int>()
+    matches.forEach{m->parseScorerGoals(m.scorers).forEach{(name,count)->scorerTotals[name]=(scorerTotals[name]?:0)+count}}
+    val lines=mutableListOf<Pair<String,Int>>()
+    fun section(value:String){lines.add(value to 1)}
+    fun line(value:String){lines.add(value to 0)}
+    line("Équipe : $team")
+    line("Saison sportive : $season")
+    line("Édité le : "+SimpleDateFormat("dd/MM/yyyy à HH:mm",Locale.FRANCE).format(Date()))
+    lines.add("" to 0)
+    section(if(selectedPlayer.isNullOrBlank())"BILAN GÉNÉRAL" else "FICHE INDIVIDUELLE")
+    if(selectedPlayer.isNullOrBlank()){
+        line("Matchs joués : ${matches.size} / ${allMatches.size} programmés")
+        line("Victoires : $wins    Nuls : $draws    Défaites : $losses")
+        line("Points : ${wins*3+draws}    Taux de victoire : ${if(matches.isEmpty())0 else wins*100/matches.size}%")
+        line("Buts marqués : $gf    Buts encaissés : $ga    Différence : ${gf-ga}")
+        line("Moyenne de buts marqués : ${if(matches.isEmpty())"0,00" else String.format(Locale.FRANCE,"%.2f",gf.toDouble()/matches.size)}")
+        line("Matchs sans encaisser : ${matches.count{it.away==0}}    Matchs sans marquer : ${matches.count{it.home==0}}")
+        val home=matches.filter{it.venue.contains("Domicile",true)}
+        val away=matches.filter{it.venue.contains("Extérieur",true)||it.venue.contains("Exterieur",true)}
+        section("PERFORMANCES PAR LIEU")
+        line("À domicile : ${home.size} match(s), ${home.count{it.home>it.away}} victoire(s), ${home.count{it.home==it.away}} nul(s), ${home.count{it.home<it.away}} défaite(s)")
+        line("À l’extérieur : ${away.size} match(s), ${away.count{it.home>it.away}} victoire(s), ${away.count{it.home==it.away}} nul(s), ${away.count{it.home<it.away}} défaite(s)")
+        section("EFFECTIF ET ENTRAÎNEMENTS")
+        line("Joueurs enregistrés : ${players.size}")
+        line("Séniors : ${players.count{it.category.contains("Séniors")}}    Vétérans : ${players.count{it.category.contains("Vétérans")}}")
+        line("Séances d’entraînement enregistrées : ${trainings.size}")
+        section("CLASSEMENT DES BUTEURS")
+        if(scorerTotals.isEmpty()) line("Aucun buteur structuré n’est enregistré pour le moment.")
+        else scorerTotals.entries.sortedByDescending{it.value}.forEachIndexed{index,e->line("${index+1}. ${e.key} : ${e.value} but(s)")}
+    }else{
+        val player=players.firstOrNull{it.name==selectedPlayer}
+        line("Joueur : $selectedPlayer")
+        if(player!=null){line("Catégorie : ${player.category}");line("Poste : ${player.position}");line("Numéro : ${player.number}")}
+        val goals=scorerTotals[selectedPlayer]?:0
+        line("Buts enregistrés : $goals")
+        line("Match(s) avec au moins un but attribué : ${matches.size}")
+        section("MATCHS AVEC BUT(S) ATTRIBUÉ(S)")
+    }
+    section("RÉSULTATS DES RENCONTRES")
+    val listed=if(selectedPlayer.isNullOrBlank()) allMatches.filter{it.home>=0&&it.away>=0} else matches
+    if(listed.isEmpty()) line("Aucun résultat correspondant n’est enregistré.")
+    listed.sortedBy{runCatching{SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).parse(it.date)?.time?:Long.MAX_VALUE}.getOrDefault(Long.MAX_VALUE)}.forEach{m->
+        val scorerText=parseScorerGoals(m.scorers).entries.joinToString(", "){it.key+" ("+it.value+")"}
+        line("${m.date} • ${m.opponent} • ${m.home}-${m.away} • ${m.venue}")
+        if(scorerText.isNotBlank()) line("  Buteurs : $scorerText")
+        if(m.notes.isNotBlank()) line("  Observations : ${m.notes}")
+    }
+    val document=PdfDocument()
+    val pageWidth=595
+    val pageHeight=842
+    val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(30,45,62);textSize=10f;typeface=Typeface.create(Typeface.SANS_SERIF,Typeface.NORMAL)}
+    val headingPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(145,96,20);textSize=12f;typeface=Typeface.create(Typeface.SANS_SERIF,Typeface.BOLD)}
+    val titlePaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.rgb(25,42,62);textSize=20f;typeface=Typeface.create(Typeface.SANS_SERIF,Typeface.BOLD)}
+    val footerPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.GRAY;textSize=8f}
+    val perPage=43
+    val pageCount=maxOf(1,(lines.size+perPage-1)/perPage)
+    for(pageNumber in 0 until pageCount){
+        val page=document.startPage(PdfDocument.PageInfo.Builder(pageWidth,pageHeight,pageNumber+1).create())
+        val canvas=page.canvas
+        canvas.drawColor(android.graphics.Color.WHITE)
+        canvas.drawText("MON ASSISTANT FOOTBALL PRO",40f,42f,titlePaint)
+        canvas.drawText(if(selectedPlayer.isNullOrBlank())"RAPPORT STATISTIQUE DE LA SAISON" else "RAPPORT STATISTIQUE INDIVIDUEL",40f,63f,headingPaint)
+        canvas.drawLine(40f,76f,555f,76f,headingPaint)
+        var y=103f
+        val start=pageNumber*perPage
+        val end=minOf(lines.size,start+perPage)
+        for(i in start until end){
+            val (value,isSection)=lines[i]
+            if(value.isBlank()){y+=8f;continue}
+            if(isSection==1){y+=5f;canvas.drawText(value,40f,y,headingPaint);y+=19f}
+            else{
+                var remaining=value
+                val maxChars=94
+                while(remaining.length>maxChars){
+                    val split=remaining.lastIndexOf(' ',maxChars).let{if(it<1)maxChars else it}
+                    canvas.drawText(remaining.substring(0,split),40f,y,paint);y+=14f
+                    remaining=remaining.substring(split).trimStart()
+                }
+                canvas.drawText(remaining,40f,y,paint);y+=15f
+            }
+        }
+        canvas.drawLine(40f,805f,555f,805f,footerPaint)
+        canvas.drawText("$team • Saison $season • Page ${pageNumber+1}/$pageCount",40f,821f,footerPaint)
+        document.finishPage(page)
+    }
+    context.contentResolver.openOutputStream(uri)?.use{document.writeTo(it)}?:throw java.io.IOException("Destination PDF inaccessible")
+    document.close()
+    true
+}.getOrElse{false}
+
 private fun persistPlayerPhoto(context: Context, source: Uri): String {
     return runCatching {
         val directory = java.io.File(context.filesDir, "player_photos").apply { mkdirs() }
@@ -365,6 +476,15 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var callupRefresh by remember{mutableIntStateOf(0)}
     var displayMode by remember{mutableStateOf("Photo + N°")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{selectedPhotoUri=persistPlayerPhoto(context,it)} }
+    var pdfPlayerName by remember{mutableStateOf<String?>(null)}
+    var showPlayerPdfDialog by remember{mutableStateOf(false)}
+    val pdfLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){ uri ->
+        if(uri!=null){
+            val result=writeStatisticsPdf(context,uri,teamName,seasonName,matches.toList(),players.toList(),trainings.toList(),pdfPlayerName)
+            android.widget.Toast.makeText(context,if(result)"PDF enregistré avec succès." else "Impossible de créer le PDF.",android.widget.Toast.LENGTH_LONG).show()
+        }
+        pdfPlayerName=null
+    }
     val cameraLauncher=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){ bitmap ->
         bitmap?.let { image ->
             runCatching {
@@ -553,6 +673,9 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Gardiens",players.count{it.position.contains("Gardien",true)}.toString(),Modifier.weight(1f));Metric("Défenseurs",players.count{it.position.contains("Défenseur",true)||it.position.contains("Latéral",true)}.toString(),Modifier.weight(1f));Metric("Milieux",players.count{it.position.contains("Milieu",true)}.toString(),Modifier.weight(1f))}}
                         item{PanelCard("ENTRAÎNEMENTS",trainings.size.toString()+" séance(s) enregistrée(s)","Les présences sont encore saisies en texte libre et ne permettent pas de calculer des taux individuels fiables.")}
                         item{PanelCard("STATISTIQUES INDIVIDUELLES À VENIR","Buteurs, cartons et temps de jeu","Les buteurs sont actuellement saisis en texte libre. Une saisie structurée des buts, passes décisives, cartons et minutes jouées sera nécessaire pour établir des classements fiables.")}
+                        item{StatsHeading("Exporter les statistiques en PDF")}
+                        item{Button(onClick={pdfPlayerName=null;pdfLauncher.launch("Statistiques-${seasonName.replace("–","-")}.pdf")},Modifier.fillMaxWidth()){Icon(Icons.Default.PictureAsPdf,null);Text("Exporter toute la saison en PDF")}}
+                        item{OutlinedButton(onClick={showPlayerPdfDialog=true},Modifier.fillMaxWidth(),enabled=players.isNotEmpty()){Icon(Icons.Default.Person,null);Text("Exporter les statistiques d’un joueur")}}
                         item{StatsHeading("Exporter et sauvegarder")}
                         item{Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text(tr("Exporter la sauvegarde complète"))}}
                         item{OutlinedButton(onClick={val csv=buildString{append("Adversaire;Date;Lieu;Compétition;Score Bazoul;Score adversaire;Buteurs\n");matches.forEach{append(it.opponent+";"+it.date+";"+it.venue+";"+it.competition+";"+(if(it.home<0)"" else it.home.toString())+";"+(if(it.away<0)"" else it.away.toString())+";"+it.scorers+"\n")}};val i=Intent(Intent.ACTION_SEND).apply{type="text/csv";putExtra(Intent.EXTRA_SUBJECT,"Résultats Bazoul");putExtra(Intent.EXTRA_TEXT,csv)};context.startActivity(Intent.createChooser(i,"Exporter CSV"))},Modifier.fillMaxWidth()){Icon(Icons.Default.TableChart,null);Text(tr("Exporter les résultats (CSV)"))}}
@@ -561,6 +684,23 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 }
                 item{Text(tr("SAISON SPORTIVE 2026–2027"),color=Muted,fontSize=10.sp)}
             }
+        }
+        if(showPlayerPdfDialog){
+            var chosenPlayer by remember{mutableStateOf(players.firstOrNull()?.name.orEmpty())}
+            AlertDialog(onDismissRequest={showPlayerPdfDialog=false},title={Text("Statistiques individuelles")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Text("Sélectionnez un joueur pour créer son rapport PDF.")
+                    var expanded by remember{mutableStateOf(false)}
+                    Box{
+                        OutlinedButton(onClick={expanded=true},Modifier.fillMaxWidth()){
+                            Text(chosenPlayer.ifBlank{"Choisir un joueur"});Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)
+                        }
+                        DropdownMenu(expanded,{expanded=false}){
+                            players.sortedBy{it.name}.forEach{p->DropdownMenuItem(text={Text(p.name)},onClick={chosenPlayer=p.name;expanded=false})}
+                        }
+                    }
+                }
+            },confirmButton={Button(onClick={pdfPlayerName=chosenPlayer;showPlayerPdfDialog=false;pdfLauncher.launch("Statistiques-${chosenPlayer.replace(" ","-")}-${seasonName.replace("–","-")}.pdf")},enabled=chosenPlayer.isNotBlank()){Text("Créer le PDF")}},dismissButton={TextButton(onClick={showPlayerPdfDialog=false}){Text(tr("Annuler"))}})
         }
         if(!pinUnlocked){
             AlertDialog(onDismissRequest={},title={Text(tr("Code PIN de sécurité"))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text(tr("Saisissez votre code PIN pour accéder à l’application."));OutlinedTextField(pinEntry,{pinEntry=it.filter(Char::isDigit).take(8)},label={Text(tr("Code PIN"))},singleLine=true);if(pinError)Text(tr("Code PIN incorrect."),color=Color(0xFFE07878))}},confirmButton={Button(onClick={if(db.checkPin(pinEntry)){pinUnlocked=true;pinEntry="";pinError=false}else pinError=true}){Text(tr("Déverrouiller"))}})
