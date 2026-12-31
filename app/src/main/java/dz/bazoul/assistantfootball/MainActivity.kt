@@ -569,7 +569,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                     Text(tr("À PROPOS DU CONCEPTEUR"),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
                                     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
                                         val creatorBitmap = remember { runCatching { BitmapFactory.decodeByteArray(Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT),0,Base64.decode(CREATOR_PHOTO_B64,Base64.DEFAULT).size)?.asImageBitmap() }.getOrNull() }
-                                        if(creatorBitmap!=null) androidx.compose.foundation.Image(bitmap=creatorBitmap,contentDescription="Photo de CHATOUK Omar",modifier=Modifier.size(84.dp).clip(CircleShape))
+                                        if(creatorBitmap!=null) androidx.compose.foundation.Image(bitmap=creatorBitmap,contentDescription="Photo de CHATOUK Omar",modifier=Modifier.size(84.dp).clip(CircleShape),contentScale=androidx.compose.ui.layout.ContentScale.Crop,alignment=Alignment.Center)
                                         Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
                                             Text(tr("CHATOUK Omar"),fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
                                             Text(tr("Concepteur de Mon Assistant Football PRO"),color=Muted,fontSize=12.sp)
