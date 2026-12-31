@@ -767,7 +767,9 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{OutlinedButton(onClick={showPlayerPdfDialog=true},Modifier.fillMaxWidth(),enabled=players.isNotEmpty()){Icon(Icons.Default.Person,null);Text("Exporter les statistiques d’un joueur")}}
                         item{StatsHeading("Exporter et sauvegarder")}
                         item{Button(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"Sauvegarde Mon Assistant Football PRO");putExtra(Intent.EXTRA_TEXT,db.backup())};context.startActivity(Intent.createChooser(i,"Exporter la sauvegarde"))},Modifier.fillMaxWidth()){Icon(Icons.Default.Backup,null);Text(tr("Exporter la sauvegarde complète"))}}
-                        item{OutlinedButton(onClick={val csv=buildString{append("Adversaire;Date;Lieu;Compétition;Score Bazoul;Score adversaire;Buteurs\n");matches.forEach{append(it.opponent+";"+it.date+";"+it.venue+";"+it.competition+";"+(if(it.home<0)"" else it.home.toString())+";"+(if(it.away<0)"" else it.away.toString())+";"+it.scorers+"\n")}};val i=Intent(Intent.ACTION_SEND).apply{type="text/csv";putExtra(Intent.EXTRA_SUBJECT,"Résultats Bazoul");putExtra(Intent.EXTRA_TEXT,csv)};context.startActivity(Intent.createChooser(i,"Exporter CSV"))},Modifier.fillMaxWidth()){Icon(Icons.Default.TableChart,null);Text(tr("Exporter les résultats (CSV)"))}}
+                        item{OutlinedButton(onClick={val csv=buildString{append("Adversaire;Date;Lieu;Compétition;Score Bazoul;Score adversaire;Buteurs
+");matches.forEach{append(it.opponent+";"+it.date+";"+it.venue+";"+it.competition+";"+(if(it.home<0)"" else it.home.toString())+";"+(if(it.away<0)"" else it.away.toString())+";"+it.scorers+"
+")}};val i=Intent(Intent.ACTION_SEND).apply{type="text/csv";putExtra(Intent.EXTRA_SUBJECT,"Résultats Bazoul");putExtra(Intent.EXTRA_TEXT,csv)};context.startActivity(Intent.createChooser(i,"Exporter CSV"))},Modifier.fillMaxWidth()){Icon(Icons.Default.TableChart,null);Text(tr("Exporter les résultats (CSV)"))}}
                         item{PanelCard("MODE HORS LIGNE","Données enregistrées sur cet appareil","La synchronisation en ligne nécessite encore une configuration sécurisée de Supabase.")}
                     }
                 }
@@ -990,12 +992,12 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 @Composable fun placeLine(x:Float,members:List<Player>){
                     members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
-                        var dragDelta by remember(player.name){mutableStateOf(Offset.Zero)}
-                        val fieldWidthPx=with(density){maxWidth.toPx()}
                         Column(
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(2.dp),
-                            modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)\n                        ){\n                            PlayerAvatar(player,32)
+                            modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)
+                        ){
+                            PlayerAvatar(player,32)
                             Text(
                                 player.name,
                                 modifier=Modifier.fillMaxWidth()
