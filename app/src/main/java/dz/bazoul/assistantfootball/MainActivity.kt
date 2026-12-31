@@ -672,7 +672,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         items(orderedConvocationPlayers, key={it.name}){p->
                             val checked=pickedNames.contains(p.name)
                             var dragDistance by remember(p.name,matchKey){mutableFloatStateOf(0f)}
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,matchKey,checked,pickedNames){
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(11.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,matchKey,checked){
                                 if(checked) detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
                                     change.consume()
                                     dragDistance+=amount.y
