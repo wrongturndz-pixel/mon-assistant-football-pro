@@ -267,7 +267,7 @@ private fun BoufaraApp() {
                             item {
                                 SectionTitle(
                                     if (arabic) "حول التطبيق" else "À PROPOS DE",
-                                    if (arabic) "التعريف بصاحب التطبيق" else "L’équipe et son concepteur"
+                                    if (arabic) "التعريف بصاحب التطبيق" else "Présentation de l’équipe et de son concepteur"
                                 )
                             }
                             item {
