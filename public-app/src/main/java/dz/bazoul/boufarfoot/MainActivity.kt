@@ -48,7 +48,7 @@ private const val CREATOR_PHOTO_B64 = "B64_PLACEHOLDER"
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
-private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false)
+private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,formation,players&is_published=eq.true")
@@ -105,7 +105,7 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
 }
 
 private suspend fun loadPublicPlayers():List<PublicPlayer> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_players?select=name,category,position,number,photo_url&is_published=eq.true&order=category.asc,name.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_players?select=name,category,position,number,photo_url,sort_order&is_published=eq.true&order=sort_order.asc,name.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -122,7 +122,7 @@ private suspend fun loadPublicPlayers():List<PublicPlayer> = withContext(Dispatc
         val array = JSONArray(body)
         (0 until array.length()).map { i ->
             val o = array.getJSONObject(i)
-            PublicPlayer(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("photo_url"))
+            PublicPlayer(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("photo_url"),sortOrder=o.optInt("sort_order",0))
         }
     } finally { connection.disconnect() }
 }
@@ -432,7 +432,7 @@ private fun buildPublicLineup(players: List<PublicPlayer>, formation: String): T
 private fun groupedPlayers(players: List<PublicPlayer>): List<Pair<String, List<PublicPlayer>>> {
     val labels = listOf("Gardiens", "Défenseurs", "Milieux de terrain", "Ailiers et attaquants", "Autres postes")
     return labels.mapIndexed { index, label ->
-        label to players.filter { playerRole(it) == index }.sortedWith(compareBy<PublicPlayer> { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
+        label to players.filter { playerRole(it) == index }.sortedWith(compareBy<PublicPlayer> { it.sortOrder }.thenBy { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
     }.filter { it.second.isNotEmpty() }
 }
 
