@@ -14,6 +14,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -940,7 +941,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
 }
 
 @Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String,onPositionChange:(Player,String)->Unit){
-    val density=androidx.compose.ui.platform.LocalDensity.current
+    var swapMenuFor by remember { mutableStateOf<String?>(null) }
     val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
     val substitutes=allPlayers.filter{it.name !in starterNames}
     fun role(p:Player):Int {
@@ -994,6 +995,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(2.dp),
                             modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)
+                                .clickable { swapMenuFor = player.name }
                         ){
                             PlayerAvatar(player,32)
                             Text(
@@ -1010,6 +1012,37 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                 overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                             if(player.number.isNotBlank())Text("#"+player.number,color=Accent,fontSize=8.sp,fontWeight=FontWeight.ExtraBold)
+                            DropdownMenu(
+                                expanded = swapMenuFor == player.name,
+                                onDismissRequest = { swapMenuFor = null }
+                            ) {
+                                Text(
+                                    tr("Échanger le poste avec"),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    color = Muted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                starters.filter { it.name != player.name }.forEach { other ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                PlayerAvatar(other, 30)
+                                                Column(Modifier.padding(start = 9.dp)) {
+                                                    Text(other.name, fontSize = 12.sp)
+                                                    Text(tr(other.position), fontSize = 10.sp, color = Muted)
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            val currentPosition = player.position
+                                            onPositionChange(player, other.position)
+                                            onPositionChange(other, currentPosition)
+                                            swapMenuFor = null
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
