@@ -232,6 +232,7 @@ private fun cloudPublishPlayers(token: String, backup: String, context: Context,
             .put("category", if (showCategory) category else "")
             .put("position", if (showPosition) position else "")
             .put("number", if (showNumber) number else "")
+            .put("sort_order", i)
             .put("photo_url", photoUrl ?: JSONObject.NULL).put("is_published", true))
     }
     if (posts.length() == 0) return 0
@@ -252,6 +253,19 @@ private fun cloudPublishPlayers(token: String, backup: String, context: Context,
     if (code !in 200..299) throw IllegalStateException(runCatching { JSONObject(raw).optString("message") }.getOrNull().orEmpty().ifBlank { "Publication de l’effectif impossible ($code)." })
     return posts.length()
 }
+suspend fun autoSyncPublicPlayers(context: Context, backup: String): Int? = withContext(Dispatchers.IO) {
+    val savedRefresh = readCloudRefreshToken(context) ?: return@withContext null
+    val refreshed = cloudRequest("/auth/v1/token?grant_type=refresh_token", "POST", JSONObject().put("refresh_token", savedRefresh))
+    val access = refreshed.optString("access_token")
+    val rotated = refreshed.optString("refresh_token")
+    if (access.isBlank()) throw IllegalStateException("Session administrateur expirée.")
+    val who = adminCall(access, "whoami")
+    if (who.optString("role").isBlank()) throw IllegalStateException("Compte non autorisé à publier l’effectif.")
+    if (rotated.isNotBlank()) saveCloudRefreshToken(context, rotated)
+    val prefs = context.getSharedPreferences("football_public_player_fields", Context.MODE_PRIVATE)
+    cloudPublishPlayers(access, backup, context, prefs.getBoolean("photo", true), prefs.getBoolean("category", true), prefs.getBoolean("position", true), prefs.getBoolean("number", true))
+}
+
 private fun cloudPublishCallups(token: String, backup: String, context: Context, showPhoto: Boolean, showCategory: Boolean, showPosition: Boolean, showNumber: Boolean): Int {
     val root = JSONObject(backup)
     val callups = root.optJSONObject("callups") ?: JSONObject()
