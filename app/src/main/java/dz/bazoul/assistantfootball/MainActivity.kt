@@ -638,21 +638,29 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
                         items(visible, key={it.name}){p->
                             var dragDistance by remember(p.name){mutableFloatStateOf(0f)}
-                            val visibleIndex=visible.indexOf(p)
-                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,visibleIndex,visible.size){
+                            Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth().pointerInput(p.name,filter){
                                 detectDragGesturesAfterLongPress(onDragStart={dragDistance=0f},onDragCancel={dragDistance=0f},onDragEnd={dragDistance=0f}){change,amount->
                                     change.consume()
                                     dragDistance += amount.y
                                     val threshold=52.dp.toPx()
-                                    if(dragDistance > threshold && visibleIndex < visible.lastIndex){
-                                        val from=players.indexOf(p); val target=players.indexOf(visible[visibleIndex+1])
-                                        if(from>=0&&target>=0){val destination=visible[visibleIndex+1];val moved=players[from].copy(position=destination.position);players.removeAt(from);players.add(target,moved);db.savePlayers(players);playerRevision++;callupRefresh++}
-                                        dragDistance=0f
-                                    } else if(dragDistance < -threshold && visibleIndex > 0){
-                                        val from=players.indexOf(p); val target=players.indexOf(visible[visibleIndex-1])
-                                        if(from>=0&&target>=0){val destination=visible[visibleIndex-1];val moved=players[from].copy(position=destination.position);players.removeAt(from);players.add(target,moved);db.savePlayers(players);playerRevision++;callupRefresh++}
-                                        dragDistance=0f
+                                    var changed=false
+                                    while(dragDistance >= threshold || dragDistance <= -threshold){
+                                        val direction=if(dragDistance>0f) 1 else -1
+                                        val currentVisible=players.filter{filter=="Toutes"||it.category.contains(filter)}
+                                        val currentIndex=currentVisible.indexOfFirst{it.name==p.name}
+                                        val targetIndex=currentIndex+direction
+                                        if(currentIndex<0 || targetIndex !in currentVisible.indices){dragDistance=0f;break}
+                                        val destination=currentVisible[targetIndex]
+                                        val from=players.indexOfFirst{it.name==p.name}
+                                        val target=players.indexOf(destination)
+                                        if(from<0||target<0){dragDistance=0f;break}
+                                        val moved=players[from].copy(position=destination.position)
+                                        players.removeAt(from)
+                                        players.add(target,moved)
+                                        dragDistance -= direction*threshold
+                                        changed=true
                                     }
+                                    if(changed){db.savePlayers(players);playerRevision++;callupRefresh++}
                                 }
                             }){
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
