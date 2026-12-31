@@ -926,7 +926,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
 
 @Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String,onPositionChange:(Player,String)->Unit){
     val density=androidx.compose.ui.platform.LocalDensity.current
-    val selected=allPlayers.filter{it.name in starterNames}
+    val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
     val substitutes=allPlayers.filter{it.name !in starterNames}
     fun role(p:Player):Int {
         val position=p.position.lowercase()
