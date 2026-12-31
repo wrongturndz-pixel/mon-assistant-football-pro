@@ -264,50 +264,94 @@ private fun BoufaraApp() {
                                 }
                             }
                         } else if (selected == 5) {
-                            item { SectionTitle(if (arabic) "حول التطبيق" else "À PROPOS DE", if (arabic) "التعريف بصاحب التطبيق" else "Présentation du concepteur de BOUFARA FOOT") }
+                            item {
+                                SectionTitle(
+                                    if (arabic) "حول التطبيق" else "À PROPOS DE",
+                                    if (arabic) "التعريف بصاحب التطبيق" else "L’équipe et son concepteur"
+                                )
+                            }
                             item {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(22.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                                    elevation = CardDefaults.cardElevation(2.dp)
+                                    elevation = CardDefaults.cardElevation(1.dp)
                                 ) {
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().padding(22.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp)
                                     ) {
-                                        val creatorBitmap = remember {
-                                            runCatching {
-                                                val bytes = Base64.decode(CREATOR_PHOTO_B64, Base64.DEFAULT)
-                                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                                            }.getOrNull()
-                                        }
-                                        if (creatorBitmap != null) {
-                                            Box(
-                                                modifier = Modifier.size(148.dp).background(Mint, CircleShape),
-                                                contentAlignment = Alignment.Center
-                                            ) {
+                                        Text(
+                                            if (arabic) "مصمم التطبيق" else "LE CONCEPTEUR",
+                                            color = Green,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.5.sp
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            val creatorBitmap = remember {
+                                                runCatching {
+                                                    val bytes = Base64.decode(CREATOR_PHOTO_B64, Base64.DEFAULT)
+                                                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                                                }.getOrNull()
+                                            }
+                                            if (creatorBitmap != null) {
                                                 Image(
                                                     bitmap = creatorBitmap,
                                                     contentDescription = "Photo de CHATOUK Omar",
-                                                    modifier = Modifier.size(124.dp),
-                                                    contentScale = ContentScale.Fit
+                                                    modifier = Modifier.size(width = 96.dp, height = 112.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(Mint),
+                                                    contentScale = ContentScale.Fit,
+                                                    alignment = Alignment.Center
                                                 )
                                             }
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text("CHATOUK Omar", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                                Text(
+                                                    if (arabic) "مصمم تطبيق BOUFARA FOOT" else "Concepteur de BOUFARA FOOT",
+                                                    color = Muted,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 17.sp
+                                                )
+                                                Text("2026–2027", color = Green, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                            }
                                         }
-                                        Text("CHATOUK Omar", color = Forest, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                                        HorizontalDivider(color = Mint)
                                         Text(
-                                            if (arabic) "مصمم تطبيق BOUFARA FOOT" else "Concepteur de l’application BOUFARA FOOT",
-                                            color = Muted,
-                                            fontSize = 13.sp
+                                            if (arabic) "عن التطبيق" else "BOUFARA FOOT",
+                                            color = Green,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 1.5.sp
                                         )
                                         Text(
-                                            if (arabic) "تطبيق لمتابعة أخبار الفريق ومبارياته ونتائجه وقوائمه." else "BOUFARA FOOT permet aux supporters et aux joueurs de suivre les actualités, les matchs, les résultats, l’effectif et les convocations de l’équipe.",
+                                            if (arabic)
+                                                "فضاء لمتابعة أخبار فريق باعزول ومبارياته ونتائجه وقائمة لاعبيه والاستدعاءات المنشورة."
+                                            else
+                                                "BOUFARA FOOT est l’espace public de l’équipe de Bazoul. Il permet aux joueurs et aux supporters de consulter les actualités, les matchs, les résultats, l’effectif et les convocations publiées.",
                                             color = Ink,
-                                            fontSize = 13.sp,
-                                            lineHeight = 20.sp
+                                            fontSize = 14.sp,
+                                            lineHeight = 21.sp
                                         )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        ) {
+                                            Icon(Icons.Filled.VerifiedUser, contentDescription = null, tint = Green, modifier = Modifier.size(17.dp))
+                                            Text(
+                                                if (arabic) "تطبيق عمومي • للعرض فقط" else "Application publique • Consultation uniquement",
+                                                color = Muted,
+                                                fontSize = 11.sp
+                                            )
+                                        }
                                     }
                                 }
                             }
