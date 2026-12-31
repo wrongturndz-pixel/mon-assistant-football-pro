@@ -711,7 +711,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                             Text(tr("FEUILLE DE MATCH • ") +tactic,fontWeight=FontWeight.Bold,color=Accent)
                             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Photo + N°","Photo","N°").forEach{FilterChip(selected=displayMode==it,onClick={displayMode=it},label={Text(tr(it),fontSize=10.sp)})}}
-                            LineupPreview(players,pickedNames,tactic,displayMode)
+                            LineupPreview(players,pickedNames,tactic,displayMode,onPositionChange={player,newPosition->val index=players.indexOfFirst{it.name==player.name};if(index>=0){players[index]=players[index].copy(position=newPosition);db.savePlayers(players);playerRevision++;callupRefresh++}})
                         }}
                     }
                     "Entraînements"->{
@@ -924,7 +924,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     }
 }
 
-@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String){
+@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String,onPositionChange:(Player,String)->Unit){
+    val density=androidx.compose.ui.platform.LocalDensity.current
     val selected=allPlayers.filter{it.name in starterNames}
     val substitutes=allPlayers.filter{it.name !in starterNames}
     fun role(p:Player):Int {
@@ -974,10 +975,29 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 @Composable fun placeLine(x:Float,members:List<Player>){
                     members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
+                        var dragDelta by remember(player.name){mutableStateOf(Offset.Zero)}
+                        val fieldWidthPx=with(density){maxWidth.toPx()}
                         Column(
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(2.dp),
                             modifier=Modifier.offset(x=maxWidth*x-39.dp,y=maxHeight*y-31.dp).width(78.dp)
+                                .pointerInput(player.name,x,fieldWidthPx){
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart={dragDelta=Offset.Zero},
+                                        onDragCancel={dragDelta=Offset.Zero},
+                                        onDragEnd={
+                                            val targetX=(x+dragDelta.x/fieldWidthPx).coerceIn(.05f,.95f)
+                                            val targetPosition=when{
+                                                targetX>.84f->allPlayers.firstOrNull{role(it)==0}?.position?.takeIf{it.isNotBlank()}?:"Gardien"
+                                                targetX>.62f->allPlayers.firstOrNull{role(it)==1}?.position?.takeIf{it.isNotBlank()}?:"Défenseur"
+                                                targetX>.42f->allPlayers.firstOrNull{role(it)==2}?.position?.takeIf{it.isNotBlank()}?:"Milieu"
+                                                else->allPlayers.firstOrNull{role(it)==3}?.position?.takeIf{it.isNotBlank()}?:"Attaquant"
+                                            }
+                                            if(targetPosition!=player.position)onPositionChange(player,targetPosition)
+                                            dragDelta=Offset.Zero
+                                        }
+                                    ){change,amount->change.consume();dragDelta+=amount}
+                                }
                         ){
                             PlayerAvatar(player,32)
                             Text(
