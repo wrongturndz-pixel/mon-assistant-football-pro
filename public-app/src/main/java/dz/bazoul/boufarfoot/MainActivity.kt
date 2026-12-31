@@ -284,12 +284,17 @@ private fun BoufaraApp() {
                                             }.getOrNull()
                                         }
                                         if (creatorBitmap != null) {
-                                            Image(
-                                                bitmap = creatorBitmap,
-                                                contentDescription = "Photo de CHATOUK Omar",
-                                                modifier = Modifier.size(148.dp).clip(CircleShape),
-                                                contentScale = ContentScale.Crop
-                                            )
+                                            Box(
+                                                modifier = Modifier.size(148.dp).clip(CircleShape).background(Mint),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Image(
+                                                    bitmap = creatorBitmap,
+                                                    contentDescription = "Photo de CHATOUK Omar",
+                                                    modifier = Modifier.size(124.dp).clip(CircleShape),
+                                                    contentScale = ContentScale.Fit
+                                                )
+                                            }
                                         }
                                         Text("CHATOUK Omar", color = Forest, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                                         Text(
