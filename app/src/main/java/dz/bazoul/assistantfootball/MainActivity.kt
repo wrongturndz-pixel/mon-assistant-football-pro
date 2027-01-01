@@ -969,7 +969,20 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
         tacticalLines.add(x to filled)
     }
     val initialSlots=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
-    val savedValid=savedOrder?.filter{n->starterNames.contains(n)}?.distinct()?.take(11)\n    val starters=if(savedValid!=null && savedValid.size==initialSlots.size) savedValid.mapNotNull{n->selected.firstOrNull{it.name==n}} else initialSlots\n    val goalkeeperSlot=starters.firstOrNull()\n    val arrangedLines=mutableListOf<Pair<Float,List<Player>>>()\n    var slotCursor=1\n    counts.forEachIndexed{index,count->val members=starters.drop(slotCursor).take(count);slotCursor+=count;val x=.78f-(.52f*index/(counts.size-1).toFloat());arrangedLines.add(x to members)}
+    val savedValid = savedOrder?.filter { n -> starterNames.contains(n) }?.distinct()?.take(11)
+    val starters: List<Player> =
+        if (savedValid != null && savedValid.size == initialSlots.size) {
+            savedValid.mapNotNull { n -> selected.firstOrNull { it.name == n } }
+        } else initialSlots
+    val goalkeeperSlot: Player? = starters.firstOrNull()
+    val arrangedLines = mutableListOf<Pair<Float, List<Player>>>()
+    var slotCursor = 1
+    counts.forEachIndexed { index, count ->
+        val members = starters.drop(slotCursor).take(count)
+        slotCursor += count
+        val x = .78f - (.52f * index / (counts.size - 1).toFloat())
+        arrangedLines.add(x to members)
+    }
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
