@@ -987,6 +987,16 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
     var swapMenuFor by remember { mutableStateOf<String?>(null) }
     val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
     val substitutes=allPlayers.filter{it.name !in starterNames}
+    fun role(p:Player):Int {
+        val position=p.position.lowercase()
+        return when {
+            "gardien" in position || "goal" in position -> 0
+            "défenseur" in position || "defenseur" in position || "latéral" in position || "lateral" in position || "arrière" in position || "arriere" in position -> 1
+            "milieu" in position -> 2
+            "ailier" in position || "attaquant" in position || "avant" in position -> 3
+            else -> 4
+        }
+    }
     val parsed=formation.split("-").mapNotNull{it.trim().toIntOrNull()}
     val counts=if(parsed.size in 2..4 && parsed.all{it>0} && parsed.sum()==10) parsed else listOf(4,3,3)
     val initialSlots=buildLineupSlotOrder(allPlayers,starterNames,formation).mapNotNull{name->selected.firstOrNull{it.name==name}}
