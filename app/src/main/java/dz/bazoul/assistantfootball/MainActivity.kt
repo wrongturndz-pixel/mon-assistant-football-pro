@@ -1147,7 +1147,7 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
 
 @Composable private fun CancellationDialog(match:MatchItem,close:()->Unit,save:(String)->Unit){
     var reason by remember(match){mutableStateOf(match.cancelReason)}
-    AlertDialog(onDismissRequest=close,title={Text("Annuler la rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Match contre ${match.opponent} — ${match.date}");OutlinedTextField(reason,{reason=it},label={Text("Motif à communiquer aux supporters")},minLines=2)}},confirmButton={Button(onClick={save(reason.trim()),enabled=reason.isNotBlank()){Text("Confirmer l’annulation")}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
+    AlertDialog(onDismissRequest=close,title={Text("Annuler la rencontre")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Match contre ${match.opponent} — ${match.date}");OutlinedTextField(reason,{reason=it},label={Text("Motif à communiquer aux supporters")},minLines=2)}},confirmButton={Button(onClick={save(reason.trim())},enabled=reason.isNotBlank()){Text("Confirmer l’annulation")}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
