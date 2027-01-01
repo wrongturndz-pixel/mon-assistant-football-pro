@@ -392,7 +392,7 @@ private fun persistPlayerPhoto(context: Context, source: Uri): String {
 }
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
-data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="",val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val cards:String="",val weekday:String="")
+data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="",val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val cards:String="",val weekday:String="",val playerStats:String="[]")
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
 data class DeleteRequest(val kind:String,val index:Int,val label:String)
 
@@ -427,14 +427,14 @@ private fun sanitizeCallups(matches:JSONArray, source:JSONObject):JSONObject {
 private class Store(c:Context) {
     private val p=c.getSharedPreferences("football_pro",Context.MODE_PRIVATE)
     fun players():List<Player>{ val a=arr("players"); return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{ o->Player(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("phone"),o.optString("photoUri"))}}}
-    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"),o.optString("time"),o.optBoolean("cancelled",false),o.optString("cancelReason"),o.optString("cards"),o.optString("weekday"))}}}
+    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"),o.optString("time"),o.optBoolean("cancelled",false),o.optString("cancelReason"),o.optString("cards"),o.optString("weekday"),o.optString("playerStats","[]"))}}}
     fun trainings():List<Training>{val a=arr("trainings");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->Training(o.optString("date"),o.optString("theme"),o.optString("place"),o.optString("attendance"))}}}
     fun callups():JSONObject=runCatching{JSONObject(p.getString("callups","{}"))}.getOrElse{JSONObject()}
     fun lineupOrders():JSONObject=runCatching{JSONObject(p.getString("lineup_orders","{}"))}.getOrElse{JSONObject()}
     fun saveLineupOrders(v:JSONObject){p.edit().putString("lineup_orders",v.toString()).apply()}
     private fun arr(k:String)=runCatching{JSONArray(p.getString(k,"[]"))}.getOrElse{JSONArray()}
     fun savePlayers(v:List<Player>){val a=JSONArray();v.forEach{a.put(JSONObject().put("name",it.name).put("category",it.category).put("position",it.position).put("number",it.number).put("phone",it.phone).put("photoUri",it.photoUri))};p.edit().putString("players",a.toString()).apply()}
-    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes).put("time",it.time).put("cancelled",it.cancelled).put("cancelReason",it.cancelReason).put("cards",it.cards).put("weekday",it.weekday))};p.edit().putString("matches",a.toString()).apply()}
+    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes).put("time",it.time).put("cancelled",it.cancelled).put("cancelReason",it.cancelReason).put("cards",it.cards).put("weekday",it.weekday).put("playerStats",it.playerStats))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
     fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).put("lineup_orders",lineupOrders()).put("global_callup_pool",JSONArray(p.getString("global_callup_pool","[]"))).toString(2)
@@ -806,7 +806,13 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Joueurs",players.size.toString(),Modifier.weight(1f));Metric("Séniors",players.count{it.category.contains("Séniors")}.toString(),Modifier.weight(1f));Metric("Vétérans",players.count{it.category.contains("Vétérans")}.toString(),Modifier.weight(1f))}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Gardiens",players.count{it.position.contains("Gardien",true)}.toString(),Modifier.weight(1f));Metric("Défenseurs",players.count{it.position.contains("Défenseur",true)||it.position.contains("Latéral",true)}.toString(),Modifier.weight(1f));Metric("Milieux",players.count{it.position.contains("Milieu",true)}.toString(),Modifier.weight(1f))}}
                         item{PanelCard("ENTRAÎNEMENTS",trainings.size.toString()+" séance(s) enregistrée(s)","Les présences sont encore saisies en texte libre et ne permettent pas de calculer des taux individuels fiables.")}
-                        item{PanelCard("STATISTIQUES INDIVIDUELLES À VENIR","Buteurs, cartons et temps de jeu","Les buteurs sont actuellement saisis en texte libre. Une saisie structurée des buts, passes décisives, cartons et minutes jouées sera nécessaire pour établir des classements fiables.")}
+                        item{StatsHeading("Classements individuels")}
+                        val individualGoals=linkedMapOf<String,Int>();val individualAssists=linkedMapOf<String,Int>();val individualYellow=linkedMapOf<String,Int>();val individualRed=linkedMapOf<String,Int>();val individualMinutes=linkedMapOf<String,Int>()
+                        played.forEach{match->parseScorerGoals(match.scorers).forEach{(n,v)->individualGoals[n]=(individualGoals[n]?:0)+v};parsePlayerCards(match.cards).forEach{(n,v)->individualYellow[n]=(individualYellow[n]?:0)+v.first;individualRed[n]=(individualRed[n]?:0)+v.second};parsePlayerAssists(match.playerStats).forEach{(n,v)->individualAssists[n]=(individualAssists[n]?:0)+v};parsePlayerMinutes(match.playerStats).forEach{(n,v)->individualMinutes[n]=(individualMinutes[n]?:0)+v}}
+                        item{PanelCard("MEILLEURS BUTEURS",if(individualGoals.isEmpty())"Aucun buteur enregistré." else individualGoals.entries.sortedByDescending{it.value}.take(10).mapIndexed{idx,e->"${idx+1}. ${e.key} • ${e.value} but(s)"}.joinToString("\n"))}
+                        item{PanelCard("PASSES DÉCISIVES",if(individualAssists.isEmpty())"Aucune passe décisive renseignée." else individualAssists.entries.sortedByDescending{it.value}.take(10).mapIndexed{idx,e->"${idx+1}. ${e.key} • ${e.value}"}.joinToString("\n"))}
+                        item{PanelCard("DISCIPLINE",players.joinToString("\n"){p->"${p.name} • J: ${individualYellow[p.name]?:0} • R: ${individualRed[p.name]?:0}"})}
+                        item{PanelCard("TEMPS DE JEU",if(individualMinutes.isEmpty())"Aucune minute renseignée." else individualMinutes.entries.sortedByDescending{it.value}.take(15).joinToString("\n"){ "${it.key} • ${it.value} min" })}
                         item{StatsHeading("Exporter les statistiques en PDF")}
                         item{Button(onClick={pdfPlayerName=null;pdfLauncher.launch("Statistiques-${seasonName.replace("–","-")}.pdf")},Modifier.fillMaxWidth()){Icon(Icons.Default.PictureAsPdf,null);Text("Exporter toute la saison en PDF")}}
                         item{OutlinedButton(onClick={showPlayerPdfDialog=true},Modifier.fillMaxWidth(),enabled=players.isNotEmpty()){Icon(Icons.Default.Person,null);Text("Exporter les statistiques d’un joueur")}}
@@ -1180,6 +1186,8 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
     var b by remember{mutableStateOf(if(m.away<0)"" else m.away.toString())}
     val goalCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parseScorerGoals(m.scorers))}}
     val cardCounts=remember(m){mutableStateMapOf<String,Pair<Int,Int>>().apply{putAll(parsePlayerCards(m.cards))}}
+    val assistCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parsePlayerAssists(m.playerStats))}}
+    val minuteCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parsePlayerMinutes(m.playerStats))}}
     var notes by remember{mutableStateOf(m.notes)}
     val totalGoals=goalCounts.values.sum()
     AlertDialog(onDismissRequest=close,title={Text(tr("Résultat : ") +m.opponent)},text={
@@ -1211,9 +1219,29 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
             Column(Modifier.fillMaxWidth().heightIn(max=230.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 players.forEach{p->val counts=cardCounts[p.name]?: (0 to 0);Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(horizontal=8.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,34);Text(p.name,Modifier.weight(1f).padding(start=7.dp),fontSize=11.sp,fontWeight=FontWeight.SemiBold);Text("J",color=Color(0xFFE7C94B),fontWeight=FontWeight.Bold);IconButton(enabled=counts.first>0,onClick={cardCounts[p.name]=(counts.first-1).coerceAtLeast(0) to counts.second}){Icon(Icons.Default.Remove,null,tint=Accent)};Text(counts.first.toString());IconButton(onClick={cardCounts[p.name]=(counts.first+1) to counts.second}){Icon(Icons.Default.Add,null,tint=Accent)};Text("R",color=Color(0xFFE07878),fontWeight=FontWeight.Bold);IconButton(enabled=counts.second>0,onClick={cardCounts[p.name]=counts.first to (counts.second-1).coerceAtLeast(0)}){Icon(Icons.Default.Remove,null,tint=Accent)};Text(counts.second.toString());IconButton(onClick={cardCounts[p.name]=counts.first to (counts.second+1)}){Icon(Icons.Default.Add,null,tint=Accent)}}}
             }
+            Text("PASSES DÉCISIVES ET TEMPS DE JEU",color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            Text("Renseignez les passes décisives et les minutes jouées pour chaque joueur.",color=Muted,fontSize=11.sp)
+            Column(Modifier.fillMaxWidth().heightIn(max=260.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                players.forEach{p->
+                    val assists=assistCounts[p.name]?:0
+                    val minutes=minuteCounts[p.name]?:0
+                    Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Text(p.name,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            Text("Passes",color=Muted,fontSize=10.sp)
+                            IconButton(enabled=assists>0,onClick={if(assists<=1)assistCounts.remove(p.name) else assistCounts[p.name]=assists-1}){Icon(Icons.Default.Remove,null,tint=Accent)}
+                            Text(assists.toString(),fontWeight=FontWeight.Bold)
+                            IconButton(onClick={assistCounts[p.name]=assists+1}){Icon(Icons.Default.Add,null,tint=Accent)}
+                            Spacer(Modifier.weight(1f))
+                            Text("Minutes",color=Muted,fontSize=10.sp)
+                            OutlinedTextField(minutes.toString(),{minuteCounts[p.name]=it.filter(Char::isDigit).take(3).toIntOrNull()?.coerceAtMost(130)?:0},modifier=Modifier.width(72.dp),singleLine=true,label={Text("min")})
+                        }
+                    }
+                }
+            }
             OutlinedTextField(notes,{notes=it},label={Text(tr("Remplacements et observations"))},minLines=2)
         }
-    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes,cards=encodePlayerCards(cardCounts)))},enabled=a.isNotBlank()&&b.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
+    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes,cards=encodePlayerCards(cardCounts),playerStats=encodePlayerStats(players,assistCounts,minuteCounts,cardCounts)))},enabled=a.isNotBlank()&&b.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
 }
 
 private fun parseScorerGoals(raw:String):Map<String,Int>{
@@ -1230,6 +1258,9 @@ private fun parseScorerGoals(raw:String):Map<String,Int>{
         }
     }.getOrElse{emptyMap()}
 }
+private fun parsePlayerAssists(raw:String):Map<String,Int> = runCatching { val arr=JSONArray(raw); buildMap { for(i in 0 until arr.length()){val o=arr.optJSONObject(i)?:continue;val n=o.optString("name");val v=o.optInt("assists",0);if(n.isNotBlank()&&v>0)put(n,v)} } }.getOrElse{emptyMap()}
+private fun parsePlayerMinutes(raw:String):Map<String,Int> = runCatching { val arr=JSONArray(raw); buildMap { for(i in 0 until arr.length()){val o=arr.optJSONObject(i)?:continue;val n=o.optString("name");val v=o.optInt("minutes",0);if(n.isNotBlank()&&v>0)put(n,v)} } }.getOrElse{emptyMap()}
+private fun encodePlayerStats(players:List<Player>,assists:Map<String,Int>,minutes:Map<String,Int>,cards:Map<String,Pair<Int,Int>>):String { val arr=JSONArray(); players.forEach { p -> val a=assists[p.name]?:0; val m=minutes[p.name]?:0; val c=cards[p.name]?: (0 to 0); if(a>0||m>0||c.first>0||c.second>0) arr.put(JSONObject().put("name",p.name).put("assists",a).put("minutes",m).put("yellow",c.first).put("red",c.second)) }; return arr.toString() }
 private fun parsePlayerCards(raw:String):Map<String,Pair<Int,Int>> = runCatching { val arr=JSONArray(raw); buildMap { for(i in 0 until arr.length()){val o=arr.optJSONObject(i)?:continue;val n=o.optString("name");val y=o.optInt("yellow",0);val r=o.optInt("red",0);if(n.isNotBlank()&&(y>0||r>0))put(n,y to r)} } }.getOrElse{emptyMap()}
 private fun encodePlayerCards(counts:Map<String,Pair<Int,Int>>):String{val arr=JSONArray();counts.forEach{(name,v)->if(v.first>0||v.second>0)arr.put(JSONObject().put("name",name).put("yellow",v.first).put("red",v.second))};return arr.toString()}
 private fun weekdayFromDate(value:String):String? = runCatching { val d=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{isLenient=false}.parse(value) ?: return null; SimpleDateFormat("EEEE",Locale.FRANCE).format(d).replaceFirstChar{if(it.isLowerCase())it.titlecase(Locale.FRANCE) else it.toString()} }.getOrNull()
