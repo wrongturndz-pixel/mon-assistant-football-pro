@@ -346,11 +346,12 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val savedSlots = lineupOrders.optJSONArray(label)
         val orderedStarters = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
         val slotOrderByName = if (orderedStarters.size == names.size) orderedStarters.withIndex().associate { it.value to it.index } else emptyMap()
+        // Publier uniquement les joueurs cochés dans la liste globale.
+        // Les titulaires sont ceux choisis dans Convocations ; tous les autres
+        // joueurs cochés deviennent remplaçants. Aucun joueur non coché n'est envoyé.
         val publicPlayers = JSONArray()
-        for (i in 0 until players.length()) {
-            val p = players.optJSONObject(i) ?: continue
-            val name = p.optString("name").trim()
-            if (name.isBlank()) continue
+        globalNames.forEach { name ->
+            val p = playerMap[name] ?: return@forEach
             val photoId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + p.optString("category").lowercase(Locale.ROOT) + "|" + p.optString("number")).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
             val photoUrl = if (showPhoto) uploadPublicPlayerPhoto(context, token, p.optString("photoUri"), "players/$photoId") else null
             publicPlayers.put(JSONObject().put("name", name)
@@ -358,7 +359,7 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
                 .put("position", if (showPosition) p.optString("position") else "")
                 .put("number", if (showNumber) p.optString("number") else "")
                 .put("photo_url", photoUrl ?: JSONObject.NULL)
-                .put("is_starter", name in names)
+                .put("is_starter", name in orderedStarters)
                 .put("slot_order", slotOrderByName[name] ?: 9999))
         }
         if (publicPlayers.length() == 0) continue
