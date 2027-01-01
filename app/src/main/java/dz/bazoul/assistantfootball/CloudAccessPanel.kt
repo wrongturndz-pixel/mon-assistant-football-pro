@@ -542,6 +542,7 @@ private fun restorePlayerPhotosFromCloud(context: Context, backup: String): Stri
 }
 
 private data class CloudAdmin(val id: String, val email: String, val role: String)
+private data class CloudActivity(val actor: String, val action: String, val recordType: String, val localId: String, val detail: String, val createdAt: String)
 
 @Composable
 fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, authCallbackUri: String? = null, onAuthCallbackConsumed: () -> Unit = {}) {
@@ -556,6 +557,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
     var userId by remember { mutableStateOf("") }
     var pendingBackup by remember { mutableStateOf<String?>(null) }
     var admins by remember { mutableStateOf(emptyList<CloudAdmin>()) }
+    var activities by remember { mutableStateOf(emptyList<CloudActivity>()) }
     var message by remember { mutableStateOf("Connectez-vous avec votre compte autorisé pour accéder à l'espace en ligne.") }
     var busy by remember { mutableStateOf(false) }
     var signupMode by remember { mutableStateOf(false) }
@@ -661,6 +663,26 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
             }
         }
     }
+    fun refreshActivity(activeToken: String) {
+        runTask {
+            val result = withContext(Dispatchers.IO) { adminCall(activeToken, "list_activity") }
+            val array = result.optJSONArray("activities") ?: JSONArray()
+            activities = (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { event ->
+                    CloudActivity(
+                        event.optString("email"),
+                        event.optString("action"),
+                        event.optString("record_type"),
+                        event.optString("local_id"),
+                        event.optJSONObject("detail")?.toString().orEmpty(),
+                        event.optString("created_at")
+                    )
+                }
+            }
+            message = "Historique actualisé : ${activities.size} événement(s)."
+        }
+    }
+
     fun refreshAdmins(activeToken: String) {
         runTask {
             val result = withContext(Dispatchers.IO) { adminCall(activeToken, "list_admins") }
@@ -843,6 +865,30 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                                     }) { Icon(Icons.Default.Delete, null); Text("Retirer") }
                                 }
                             }
+                        }
+                        OutlinedButton(enabled = !busy, onClick = { refreshActivity(token!!) }, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Security, null); Spacer(Modifier.width(7.dp)); Text("Consulter l'historique des activités")
+                        }
+                        activities.forEach { event ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                val actionLabel = when (event.action) {
+                                    "insert" -> "Création"
+                                    "update" -> "Modification"
+                                    "delete" -> "Suppression"
+                                    "invite" -> "Invitation d'un administrateur"
+                                    "revoke" -> "Retrait d'un administrateur"
+                                    else -> event.action
+                                }
+                                Text(actionLabel, style = MaterialTheme.typography.bodyMedium)
+                                val target = when (event.action) {
+                                    "invite" -> runCatching { JSONObject(event.detail).optString("email") }.getOrDefault("")
+                                    "revoke" -> "Compte : " + runCatching { JSONObject(event.detail).optString("user_id") }.getOrDefault("")
+                                    else -> listOf(event.recordType, event.localId).filter { it.isNotBlank() }.joinToString(" • ")
+                                }
+                                if (target.isNotBlank()) Text(target, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Text("${event.actor} • ${event.createdAt.replace("T", " ").take(16)}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Divider()
                         }
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
