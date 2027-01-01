@@ -210,6 +210,11 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
 
 private fun uploadPublicPlayerPhoto(context: Context, token: String, photoUri: String, objectName: String): String? {
     if (photoUri.isBlank()) return null
+    val cache = context.getSharedPreferences("football_public_photo_cache", Context.MODE_PRIVATE)
+    val cacheKey = java.security.MessageDigest.getInstance("SHA-256").digest(objectName.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    val cachedSource = cache.getString("source_$cacheKey", null)
+    val cachedUrl = cache.getString("url_$cacheKey", null)
+    if (cachedSource == photoUri && !cachedUrl.isNullOrBlank()) return cachedUrl
     val uri = Uri.parse(photoUri)
     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
         ?: throw IllegalStateException("Impossible de lire la photo du joueur.")
@@ -232,7 +237,9 @@ private fun uploadPublicPlayerPhoto(context: Context, token: String, photoUri: S
     val raw = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
     connection.disconnect()
     if (code !in 200..299) throw IllegalStateException("Envoi de la photo impossible ($code) : $raw")
-    return "$CLOUD_URL/storage/v1/object/public/public-player-photos/$encodedPath"
+    val publicUrl = "$CLOUD_URL/storage/v1/object/public/public-player-photos/$encodedPath"
+    cache.edit().putString("source_$cacheKey", photoUri).putString("url_$cacheKey", publicUrl).apply()
+    return publicUrl
 }
 
 private fun cloudPublishPlayers(token: String, backup: String, context: Context, showPhoto: Boolean, showCategory: Boolean, showPosition: Boolean, showNumber: Boolean): Int {
