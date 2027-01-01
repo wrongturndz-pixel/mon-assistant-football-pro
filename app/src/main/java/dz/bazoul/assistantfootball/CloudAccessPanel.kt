@@ -303,12 +303,12 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
     val lineupOrders = root.optJSONObject("lineup_orders") ?: JSONObject()
     val playerMap = buildMap<String, JSONObject> { for (i in 0 until players.length()) { val p = players.optJSONObject(i) ?: continue; val name = p.optString("name").trim(); if (name.isNotBlank()) put(name, p) } }
     val posts = JSONArray()
+    val selectedPool = root.optJSONArray("global_callup_pool") ?: JSONArray()
+    val globalNames = (0 until selectedPool.length()).map { selectedPool.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
     // Publication distincte de la liste globale retenue. Elle ne modifie jamais
     // les convocations de match ni les emplacements sauvegardés sur le terrain.
     if (root.has("global_callup_pool")) {
-        val selectedPool = root.optJSONArray("global_callup_pool") ?: JSONArray()
         val globalPlayers = JSONArray()
-        val globalNames = (0 until selectedPool.length()).map { selectedPool.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
         globalNames.forEachIndexed { slot, name ->
             val p = playerMap[name] ?: return@forEachIndexed
             val photoId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + p.optString("category").lowercase(Locale.ROOT) + "|" + p.optString("number")).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
@@ -341,8 +341,7 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         if (opponent.isBlank()) continue
         val parsedDate = listOf("dd/MM/yyyy", "yyyy-MM-dd").firstNotNullOfOrNull { pattern -> runCatching { SimpleDateFormat(pattern, Locale.FRANCE).apply { isLenient = false }.parse(dateText) }.getOrNull() }
         val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
-        if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || names.isEmpty()) continue
-        if (names.none { it in playerMap }) continue
+        if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || globalNames.isEmpty()) continue
         val savedSlots = lineupOrders.optJSONArray(label)
         val orderedStarters = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
         val slotOrderByName = if (orderedStarters.size == names.size) orderedStarters.withIndex().associate { it.value to it.index } else emptyMap()
