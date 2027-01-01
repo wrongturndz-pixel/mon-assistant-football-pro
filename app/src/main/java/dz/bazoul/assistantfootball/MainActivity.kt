@@ -718,7 +718,19 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                                     val current=callups.optJSONArray(matchKey)?:JSONArray()
                                                     val names=(0 until current.length()).map{current.optString(it)}.toMutableList()
                                                     val index=names.indexOf(p.name)
-                                                    if(index>=0){names[index]=sub.name;val next=JSONArray();names.forEach{next.put(it)};callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++}
+                                                    if(index>=0){
+                                                        // Conserver exactement le slot tactique du titulaire remplacé.
+                                                        val currentSlotOrder=lineupOrders.optJSONArray(matchKey)?.let{a->(0 until a.length()).map{a.optString(it)}}?.takeIf{it.isNotEmpty()}
+                                                            ?: buildLineupSlotOrder(players,names,tactic)
+                                                        val slotIndex=currentSlotOrder.indexOf(p.name)
+                                                        val updatedSlots=currentSlotOrder.toMutableList()
+                                                        if(slotIndex>=0)updatedSlots[slotIndex]=sub.name
+                                                        val savedSlots=JSONArray();updatedSlots.forEach{savedSlots.put(it)}
+                                                        lineupOrders.put(matchKey,savedSlots);db.saveLineupOrders(lineupOrders)
+                                                        names[index]=sub.name
+                                                        val next=JSONArray();names.forEach{next.put(it)}
+                                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
+                                                    }
                                                     replaceMenu=false
                                                 })
                                             }
@@ -943,10 +955,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     }
 }
 
-@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,savedOrder:List<String>?,formation:String,mode:String,onSwap:(String,String,List<String>)->Unit){
-    var swapMenuFor by remember { mutableStateOf<String?>(null) }
+private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<String>,formation:String):List<String>{
     val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
-    val substitutes=allPlayers.filter{it.name !in starterNames}
     fun role(p:Player):Int {
         val position=p.position.lowercase()
         return when {
@@ -962,16 +972,24 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     val goalkeeper=selected.firstOrNull{role(it)==0} ?: selected.firstOrNull()
     val remaining=selected.filter{it!=goalkeeper}.toMutableList()
     val lineRoles=when(counts.size){4->listOf(1,2,2,3);3->listOf(1,2,3);else->listOf(1,3)}
-    val tacticalLines=mutableListOf<Pair<Float,List<Player>>>()
+    val tacticalLines=mutableListOf<List<Player>>()
     counts.forEachIndexed{index,count->
         val preferred=remaining.filter{role(it)==lineRoles[index]}.take(count)
         preferred.forEach{remaining.remove(it)}
         val filled=(preferred+remaining.take((count-preferred.size).coerceAtLeast(0))).take(count)
         filled.forEach{remaining.remove(it)}
-        val x=.78f-(.52f*index/(counts.size-1).toFloat())
-        tacticalLines.add(x to filled)
+        tacticalLines.add(filled)
     }
-    val initialSlots=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
+    return (listOfNotNull(goalkeeper)+tacticalLines.flatten()).take(11).map{it.name}
+}
+
+@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,savedOrder:List<String>?,formation:String,mode:String,onSwap:(String,String,List<String>)->Unit){
+    var swapMenuFor by remember { mutableStateOf<String?>(null) }
+    val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
+    val substitutes=allPlayers.filter{it.name !in starterNames}
+    val parsed=formation.split("-").mapNotNull{it.trim().toIntOrNull()}
+    val counts=if(parsed.size in 2..4 && parsed.all{it>0} && parsed.sum()==10) parsed else listOf(4,3,3)
+    val initialSlots=buildLineupSlotOrder(allPlayers,starterNames,formation).mapNotNull{name->selected.firstOrNull{it.name==name}}
     val savedValid = savedOrder?.filter { n -> starterNames.contains(n) }?.distinct()?.take(11)
     val starters: List<Player> =
         if (savedValid != null && savedValid.size == initialSlots.size) {
