@@ -373,13 +373,11 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || globalNames.isEmpty()) continue
         val savedSlots = lineupOrders.optJSONArray(label)
         val savedOrder = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
-        // The admin callups array contains the user's manually selected starters.
-        // If no manual swap was made, reproduce the same tactical order as the admin pitch.
-        // Conserver en priorité chaque emplacement enregistré manuellement dans Convocations.
-        // Si l'ordre sauvegardé est incomplet (ancienne sauvegarde ou joueur remplacé),
-        // compléter uniquement avec les titulaires manquants, sans recalculer leurs postes.
-        val orderedStarters = if (savedOrder.isNotEmpty()) {
-            savedOrder + names.filter { it !in savedOrder }
+        // Utiliser l'ordre manuel uniquement s'il contient exactement tous les titulaires,
+        // comme LineupPreview dans l'application admin. Sinon, reprendre le même calcul
+        // tactique de secours afin d'éviter un décalage de joueurs entre les deux terrains.
+        val orderedStarters = if (savedOrder.size == names.size) {
+            savedOrder
         } else {
             buildPublishedLineupSlotOrder(players, playerMap, names, root.optString("tactic", "4-3-3"))
         }
