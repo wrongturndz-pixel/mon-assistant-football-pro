@@ -226,7 +226,7 @@ private fun cloudPublishPlayers(token: String, backup: String, context: Context,
         val category = player.optString("category").trim()
         val position = player.optString("position").trim()
         val number = player.optString("number").trim()
-        val localId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + category.lowercase(Locale.ROOT) + "|" + number).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val localId = java.security.MessageDigest.getInstance("SHA-256").digest(name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ").toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         val photoUrl = if (showPhoto) uploadPublicPlayerPhoto(context, token, player.optString("photoUri"), "players/$localId") else null
         posts.put(JSONObject().put("local_id", "player_" + localId).put("name", name)
             .put("category", if (showCategory) category else "")
@@ -235,6 +235,20 @@ private fun cloudPublishPlayers(token: String, backup: String, context: Context,
             .put("sort_order", i)
             .put("photo_url", photoUrl ?: JSONObject.NULL).put("is_published", true))
     }
+    // Retire les anciennes lignes publiées avant la synchronisation complète.
+    val retire = (URL("$CLOUD_URL/rest/v1/public_players?is_published=eq.true").openConnection() as HttpURLConnection)
+    retire.requestMethod = "PATCH"
+    retire.connectTimeout = 15000
+    retire.readTimeout = 20000
+    retire.setRequestProperty("apikey", CLOUD_KEY)
+    retire.setRequestProperty("Authorization", "Bearer $token")
+    retire.setRequestProperty("Content-Type", "application/json")
+    retire.doOutput = true
+    retire.outputStream.use { it.write(JSONObject().put("is_published", false).toString().toByteArray(Charsets.UTF_8)) }
+    val retireCode = retire.responseCode
+    val retireRaw = (if (retireCode in 200..299) retire.inputStream else retire.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+    retire.disconnect()
+    if (retireCode !in 200..299) throw IllegalStateException("Nettoyage de l’effectif public impossible ($retireCode) : $retireRaw")
     if (posts.length() == 0) return 0
     val connection = (URL("$CLOUD_URL/rest/v1/public_players?on_conflict=local_id").openConnection() as HttpURLConnection)
     connection.requestMethod = "POST"
@@ -282,6 +296,7 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         }?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
         if (opponent.isNotBlank() && date != null) validMatchKeys.add(opponent.lowercase(Locale.ROOT) + "|" + date)
     }
+    val lineupOrders = root.optJSONObject("lineup_orders") ?: JSONObject()
     val playerMap = buildMap<String, JSONObject> { for (i in 0 until players.length()) { val p = players.optJSONObject(i) ?: continue; val name = p.optString("name").trim(); if (name.isNotBlank()) put(name, p) } }
     val posts = JSONArray()
     val keys = callups.keys()
@@ -298,6 +313,9 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
         if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || names.isEmpty()) continue
         if (names.none { it in playerMap }) continue
+        val savedSlots = lineupOrders.optJSONArray(label)
+        val orderedStarters = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
+        val slotOrderByName = if (orderedStarters.size == names.size) orderedStarters.withIndex().associate { it.value to it.index } else emptyMap()
         val publicPlayers = JSONArray()
         for (i in 0 until players.length()) {
             val p = players.optJSONObject(i) ?: continue
@@ -310,7 +328,8 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
                 .put("position", if (showPosition) p.optString("position") else "")
                 .put("number", if (showNumber) p.optString("number") else "")
                 .put("photo_url", photoUrl ?: JSONObject.NULL)
-                .put("is_starter", name in names))
+                .put("is_starter", name in names)
+                .put("slot_order", slotOrderByName[name] ?: 9999))
         }
         if (publicPlayers.length() == 0) continue
         val id = java.security.MessageDigest.getInstance("SHA-256").digest(label.lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
