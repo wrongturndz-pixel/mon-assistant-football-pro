@@ -254,7 +254,17 @@ private val arabicUi = mapOf(
         "VOTRE BUT" to "مرماكم",
         "Football à 11 • " to "كرة قدم 11 لاعبًا • ",
         "Aucun résultat enregistré." to "لم يتم تسجيل أي نتيجة.",
-        "Buts : " to "الأهداف: "
+        "Buts : " to "الأهداف: ",
+        "Match annulé" to "المباراة ملغاة",
+        "MATCH ANNULÉ" to "المباراة ملغاة",
+        "Annuler le match" to "إلغاء المباراة",
+        "Rétablir" to "إعادة تفعيل المباراة",
+        "Motif à communiquer aux supporters" to "سبب الإلغاء الذي سيظهر للمشجعين",
+        "Confirmer l’annulation" to "تأكيد الإلغاء",
+        "Motif de l’annulation : " to "سبب الإلغاء: ",
+        "Choisir l’heure du match" to "اختيار وقت المباراة",
+        "CARTONS PAR JOUEUR" to "البطاقات لكل لاعب",
+        "Remplacements et observations" to "التبديلات والملاحظات"
 )
 private fun tr(value:String):String = if(AppLanguage=="العربية") arabicUi[value] ?: value else value
 
