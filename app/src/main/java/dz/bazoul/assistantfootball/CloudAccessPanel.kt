@@ -173,6 +173,21 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
             .put("cancellation_reason", match.optString("cancelReason", ""))
             .put("is_published", true))
     }
+    // Désactive d'abord les anciennes lignes : les suppressions et changements d'identité
+    // ne restent ainsi jamais visibles dans BOUFARA FOOT.
+    val retire = (URL("$CLOUD_URL/rest/v1/public_match_posts?is_published=eq.true").openConnection() as HttpURLConnection)
+    retire.requestMethod = "PATCH"
+    retire.connectTimeout = 15000
+    retire.readTimeout = 20000
+    retire.setRequestProperty("apikey", CLOUD_KEY)
+    retire.setRequestProperty("Authorization", "Bearer $token")
+    retire.setRequestProperty("Content-Type", "application/json")
+    retire.doOutput = true
+    retire.outputStream.use { it.write(JSONObject().put("is_published", false).toString().toByteArray(Charsets.UTF_8)) }
+    val retireCode = retire.responseCode
+    val retireRaw = (if (retireCode in 200..299) retire.inputStream else retire.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+    retire.disconnect()
+    if (retireCode !in 200..299) throw IllegalStateException("Mise à jour du calendrier public impossible ($retireCode) : $retireRaw")
     if (posts.length() == 0) return 0
     val connection = (URL("$CLOUD_URL/rest/v1/public_match_posts?on_conflict=local_id").openConnection() as HttpURLConnection)
     connection.requestMethod = "POST"
@@ -283,6 +298,26 @@ suspend fun autoSyncPublicPlayers(context: Context, backup: String): Int? = with
     if (rotated.isNotBlank()) saveCloudRefreshToken(context, rotated)
     val prefs = context.getSharedPreferences("football_public_player_fields", Context.MODE_PRIVATE)
     cloudPublishPlayers(access, backup, context, prefs.getBoolean("photo", true), prefs.getBoolean("category", true), prefs.getBoolean("position", true), prefs.getBoolean("number", true))
+}
+
+
+suspend fun autoSyncPublicData(context: Context, backup: String): String? = withContext(Dispatchers.IO) {
+    val savedRefresh = readCloudRefreshToken(context) ?: return@withContext null
+    val refreshed = cloudRequest("/auth/v1/token?grant_type=refresh_token", "POST", JSONObject().put("refresh_token", savedRefresh))
+    val access = refreshed.optString("access_token")
+    val rotated = refreshed.optString("refresh_token")
+    if (access.isBlank()) throw IllegalStateException("Session administrateur expirée.")
+    val bootstrap = adminCall(access, "bootstrap_owner")
+    val who = if (bootstrap.optString("role") == "owner") bootstrap else adminCall(access, "whoami")
+    if (who.optString("role").isBlank()) throw IllegalStateException("Compte non autorisé à synchroniser l'équipe.")
+    if (rotated.isNotBlank()) saveCloudRefreshToken(context, rotated)
+    val prefs = context.getSharedPreferences("football_public_player_fields", Context.MODE_PRIVATE)
+    val matches = cloudPublishMatches(access, backup)
+    val players = cloudPublishPlayers(access, backup, context, prefs.getBoolean("photo", true), prefs.getBoolean("category", true), prefs.getBoolean("position", true), prefs.getBoolean("number", true))
+    val callups = if (prefs.getBoolean("callups_enabled", false)) {
+        cloudPublishCallups(access, backup, context, prefs.getBoolean("photo", true), prefs.getBoolean("category", true), prefs.getBoolean("position", true), prefs.getBoolean("number", true))
+    } else 0
+    "$matches match(s), $players joueur(s) et $callups publication(s) de convocations synchronisés."
 }
 
 
@@ -728,7 +763,8 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                     OutlinedButton(enabled = !busy, onClick = {
                         runTask {
                             val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider(), appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
-                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count publication(s) actualisée(s) dans BOUFARA FOOT (liste globale et convocations de match)."
+                            publicPrefs.edit().putBoolean("callups_enabled", true).apply()
+                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count publication(s) actualisée(s) dans BOUFARA FOOT. Les prochaines modifications seront synchronisées automatiquement."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier la liste globale et les convocations") }
                     Divider()
@@ -762,7 +798,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = "Statistiques actualisées : $matchCount rencontre(s) et $playerCount joueur(s). Les données sont prêtes dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier / actualiser les statistiques") }
-                    Text("Les convocations ne sont visibles dans BOUFARA FOOT qu’après leur publication volontaire.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(if (publicPrefs.getBoolean("callups_enabled", false)) "Publication des convocations activée : les prochaines modifications seront synchronisées automatiquement." else "Les convocations restent privées jusqu’à votre première publication volontaire. Après cette activation, leurs modifications seront synchronisées automatiquement.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     if (role == "owner") {
                         Divider()
                         Text("Inviter un administrateur", style = MaterialTheme.typography.titleSmall)
