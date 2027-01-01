@@ -49,9 +49,9 @@ private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val weekday:String="")
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0,val slotOrder:Int=Int.MAX_VALUE)
-private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
+private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>,val isGlobal:Boolean=false)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=match_label,opponent,match_date,formation,players&is_published=eq.true")
+    val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=local_id,match_label,opponent,match_date,formation,players&is_published=eq.true")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 15000
@@ -75,7 +75,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
                     if (name.isBlank()) null else PublicPlayer(name, p.optString("category"), p.optString("position"), p.optString("number"), p.optString("photo_url"), p.optBoolean("is_starter", false), slotOrder = p.optInt("slot_order", Int.MAX_VALUE))
                 }
             }
-            PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), o.optString("formation", "4-3-3"), ps)
+            PublicCallup(o.optString("match_label"), o.optString("opponent"), o.optString("match_date"), o.optString("formation", "4-3-3"), ps, o.optString("local_id") == "global_callup_pool")
         }
     } finally { connection.disconnect() }
 }
@@ -224,7 +224,7 @@ private fun BoufaraApp() {
                         item { SectionTitle(if (arabic) "اللاعبون المستدعون" else "Joueurs convoqués", if (arabic) "القوائم الرسمية المنشورة من إدارة الفريق" else "Listes officielles publiées par l’administration de l’équipe") }
                         if (callupsError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر تحميل الاستدعاءات" else "Impossible de charger les convocations", callupsError) }
                         else if (callups.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد استدعاءات منشورة" else "Aucun joueur convoqué publié", if (arabic) "ستظهر هنا القوائم بعد نشرها من تطبيق الإدارة." else "Les listes apparaîtront ici après leur publication depuis l’application administrateur.") }
-                        else items(callups) { callup -> PublicCallupCard(callup, arabic) }
+                        else items(callups.sortedBy { if (it.isGlobal) 0 else 1 }) { callup -> if (callup.isGlobal) GlobalRosterCard(callup, arabic) else PublicCallupCard(callup, arabic) }
                     } else if (selected == 4) {
                         val played = matches.filter { it.home != null && it.away != null }
                         val wins = played.count { it.home!! > it.away!! }
@@ -394,6 +394,21 @@ private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
                 Text(if (arabic) arabicPositionLabel(label) else label, color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 members.forEach { player -> PublicPlayerCard(player, arabic) }
             }
+        }
+    }
+}
+
+private fun GlobalRosterCard(callup: PublicCallup, arabic: Boolean) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (arabic) "القائمة العامة للاعبين المستدعين" else "LISTE GLOBALE DES JOUEURS RETENUS", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+            Text(if (arabic) callup.players.size.toString() + " لاعبًا ضمن القائمة المنشورة" else callup.players.size.toString() + " joueur(s) dans la liste publiée", color = Muted, fontSize = 12.sp)
+            if (callup.players.isEmpty()) {
+                Text(if (arabic) "لا يوجد لاعبون في القائمة حاليًا." else "Aucun joueur n’est actuellement retenu.", color = Muted, fontSize = 12.sp)
+            } else {
+                callup.players.sortedBy { it.slotOrder }.forEach { player -> PublicPlayerCard(player, arabic) }
+            }
+            Text(if (arabic) "تُحدد التشكيلة الأساسية والاحتياطيون لكل مباراة على حدة." else "Les titulaires et les remplaçants sont définis séparément pour chaque match.", color = Muted, fontSize = 11.sp)
         }
     }
 }
