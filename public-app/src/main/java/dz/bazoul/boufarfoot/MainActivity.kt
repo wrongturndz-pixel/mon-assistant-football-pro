@@ -400,7 +400,7 @@ private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text((if (arabic) "مواجهة ضد " else "Match contre ") + callup.opponent, color = Forest, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s) • " + callup.formation, color = Muted, fontSize = 12.sp)
+            Text(callup.date + " • " + callup.players.size + if (arabic) " لاعب مستدعى" else " joueur(s) convoqué(s)", color = Muted, fontSize = 12.sp)
             LandscapeCallupPitch(lineup.first, lineup.second, callup.formation, arabic)
             HorizontalDivider(color = Mint)
             val starters = callup.players.filter { it.isStarter }
