@@ -398,6 +398,7 @@ private fun PublicCallupCard(callup: PublicCallup, arabic: Boolean) {
     }
 }
 
+@Composable
 private fun GlobalRosterCard(callup: PublicCallup, arabic: Boolean) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
