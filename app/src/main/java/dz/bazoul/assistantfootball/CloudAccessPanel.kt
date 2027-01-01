@@ -167,6 +167,9 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
             .put("home_goals", if (home >= 0) home else JSONObject.NULL)
             .put("away_goals", if (away >= 0) away else JSONObject.NULL)
             .put("scorers", runCatching { JSONArray(match.optString("scorers", "[]")) }.getOrElse { JSONArray() })
+            .put("match_time", match.optString("time", ""))
+            .put("is_cancelled", match.optBoolean("cancelled", false))
+            .put("cancellation_reason", match.optString("cancelReason", ""))
             .put("is_published", true))
     }
     if (posts.length() == 0) return 0
