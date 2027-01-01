@@ -47,7 +47,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private const val CREATOR_PHOTO_B64 = "B64_PLACEHOLDER"
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
-private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="")
+private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val weekday:String="")
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0,val slotOrder:Int=Int.MAX_VALUE)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
@@ -80,7 +80,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
     } finally { connection.disconnect() }
 }
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,match_time,venue,competition,home_goals,away_goals,scorers,is_cancelled,cancellation_reason&is_published=eq.true&order=match_date.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,match_time,match_weekday,venue,competition,home_goals,away_goals,scorers,is_cancelled,cancellation_reason&is_published=eq.true&order=match_date.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -99,7 +99,7 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
             val o = array.getJSONObject(i)
             val scorerArray = o.optJSONArray("scorers") ?: JSONArray()
             val scorerMap = buildMap { for (j in 0 until scorerArray.length()) { val scorer = scorerArray.optJSONObject(j) ?: continue; val name = scorer.optString("name").trim(); val goals = scorer.optInt("goals", 0); if (name.isNotBlank() && goals > 0) put(name, goals) } }
-            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap,o.optString("match_time"),o.optBoolean("is_cancelled",false),o.optString("cancellation_reason"))
+            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap,o.optString("match_time"),o.optBoolean("is_cancelled",false),o.optString("cancellation_reason"),o.optString("match_weekday"))
         }
     } finally { connection.disconnect() }
 }
@@ -610,7 +610,7 @@ private fun MatchPublicCard(match: PublicMatch, arabic: Boolean, players: List<P
                 Text(if(match.cancelled) { if(arabic) "ملغاة" else "ANNULÉ" } else if (match.home != null && match.away != null) "${match.home} – ${match.away}" else "VS", color = if(match.cancelled) Color(0xFFB94A48) else Green, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text(match.opponent, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text(formatPublicMatchDate(match.date)+(if(match.time.isNotBlank())" • "+match.time else "")+" • "+match.competition, color = Muted, fontSize = 12.sp)
+            Text((if(match.weekday.isNotBlank())match.weekday+" • " else "")+formatPublicMatchDate(match.date)+(if(match.time.isNotBlank())" • "+match.time else "")+" • "+match.competition, color = Muted, fontSize = 12.sp)
             if(match.cancelled && match.cancelReason.isNotBlank()) Text((if(arabic)"سبب الإلغاء: " else "Motif de l’annulation : ")+match.cancelReason,color=Color(0xFFB94A48),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
             if(match.scorers.isNotEmpty() && !match.cancelled){Text(if(arabic)"مسجلو الأهداف" else "BUTEURS",color=Forest,fontSize=10.sp,fontWeight=FontWeight.Bold);match.scorers.forEach{(name,count)->val photo=players.firstOrNull{it.name.equals(name,true)}?.photoUrl.orEmpty();Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){if(photo.isNotBlank())AsyncImage(model=photo,contentDescription=name,contentScale=ContentScale.Crop,modifier=Modifier.size(30.dp).clip(CircleShape)) else Icon(Icons.Filled.Person,null,tint=Muted,modifier=Modifier.size(30.dp));Text(name,Modifier.weight(1f),color=Ink,fontSize=12.sp);Text("× $count",color=Green,fontWeight=FontWeight.Bold)}}}
         }
