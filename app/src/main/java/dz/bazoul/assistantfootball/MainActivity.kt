@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -493,6 +494,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var selectedPhotoUri by remember{mutableStateOf("")}
     var callupRefresh by remember{mutableIntStateOf(0)}
     var playerRevision by remember{mutableIntStateOf(0)}
+    var syncRevision by remember{mutableIntStateOf(0)}
     var playerSyncMessage by remember{mutableStateOf("")}
     var displayMode by remember{mutableStateOf("Photo + N°")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){ uri:Uri? -> uri?.let{selectedPhotoUri=persistPlayerPhoto(context,it)} }
@@ -526,19 +528,24 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     var pinUnlocked by remember{mutableStateOf(db.pinHash().isBlank())}
     var pinEntry by remember{mutableStateOf("")}
     var pinError by remember{mutableStateOf(false)}
-    fun save(){db.savePlayers(players);db.saveMatches(matches);db.saveTrainings(trainings);db.saveCallups(callups);db.autoBackup()}
+    fun save(){db.savePlayers(players);db.saveMatches(matches);db.saveTrainings(trainings);db.saveCallups(callups);db.autoBackup();syncRevision++}
     val played=matches.filter{it.home>=0&&it.away>=0}
     val wins=played.count{it.home>it.away}
     val draws=played.count{it.home==it.away}
     val losses=played.size-wins-draws
-    LaunchedEffect(playerRevision) {
-        if (playerRevision > 0) {
-            playerSyncMessage = "Synchronisation de l’effectif avec BOUFARA FOOT…"
+    LaunchedEffect(syncRevision) {
+        if (syncRevision > 0) {
+            delay(800) // Regroupe les enregistrements rapprochés en une seule synchronisation.
+            playerSyncMessage = "Synchronisation automatique avec BOUFARA FOOT…"
             try {
-                val count = autoSyncPublicPlayers(context, db.backup())
-                playerSyncMessage = if (count == null) "Modification enregistrée. Ouvrez l’Espace en ligne pour publier l’effectif." else "$count joueur(s) synchronisé(s) avec BOUFARA FOOT."
+                val result = autoSyncPublicData(context, db.backup())
+                playerSyncMessage = if (result == null) {
+                    "Modification enregistrée sur cet appareil. Connectez-vous à l’Espace en ligne pour activer la synchronisation automatique."
+                } else {
+                    result
+                }
             } catch (e: Exception) {
-                playerSyncMessage = "Modification enregistrée sur cet appareil. Synchronisation publique en attente : ${e.message ?: "connexion indisponible"}"
+                playerSyncMessage = "Modification enregistrée localement. Synchronisation en attente : ${e.message ?: "connexion indisponible"}"
             }
         }
     }
@@ -657,7 +664,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         items(visible, key={it.name}){p->
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
-                                    Checkbox(checked=globalCallupPool.contains(p.name),onCheckedChange={checked->if(checked){if(!globalCallupPool.contains(p.name))globalCallupPool.add(p.name)}else globalCallupPool.remove(p.name);val saved=JSONArray();globalCallupPool.forEach{saved.put(it)};db.setPref("global_callup_pool",saved.toString());callupRefresh++})
+                                    Checkbox(checked=globalCallupPool.contains(p.name),onCheckedChange={checked->if(checked){if(!globalCallupPool.contains(p.name))globalCallupPool.add(p.name)}else globalCallupPool.remove(p.name);val saved=JSONArray();globalCallupPool.forEach{saved.put(it)};db.setPref("global_callup_pool",saved.toString());callupRefresh++;syncRevision++})
                                     PlayerAvatar(p,48)
                                     Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. ") +p.phone,color=Muted,fontSize=11.sp)}
                                     IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Accent)}
@@ -674,7 +681,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     "Convocations"->{
                         item{Text(tr("Convocations et composition"),fontSize=19.sp,fontWeight=FontWeight.Bold)}
                         item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(if(matchKey.isBlank())tr("Choisir une rencontre") else matchKey);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){matches.forEach{m->DropdownMenuItem(text={Text(m.opponent+" • "+m.date)},onClick={matchKey=m.opponent+" • "+m.date;open=false})}}}}
-                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : ") +tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;db.setPref("tactic",it);open=false})}}}}
+                        item{var open by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={open=true},Modifier.fillMaxWidth()){Text(tr("Système tactique : ") +tactic);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(open,{open=false}){listOf("4-3-3","4-4-2","4-2-3-1","3-5-2","5-3-2").forEach{DropdownMenuItem(text={Text(it)},onClick={tactic=it;db.setPref("tactic",it);open=false;syncRevision++})}}}}
                         callupRefresh
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         // Nettoyer les anciennes sélections : ne garder que les joueurs encore présents dans l’effectif, sans doublons.
@@ -683,7 +690,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                             val cleaned=JSONArray()
                             pickedNames.forEach{cleaned.put(it)}
                             callups.put(matchKey,cleaned)
-                            db.saveCallups(callups)
+                            db.saveCallups(callups);syncRevision++
                         }
                         val poolPlayers=players.filter{it.name in globalCallupPool}
                         val pickedPlayers=pickedNames.mapNotNull{n->poolPlayers.firstOrNull{it.name==n}}
@@ -704,7 +711,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                         val next=JSONArray()
                                         (0 until current.length()).forEach{if(current.optString(it)!=p.name)next.put(current.optString(it))}
                                         if(v&&next.length()<11)next.put(p.name)
-                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
+                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++;syncRevision++
                                     })
                                     PlayerAvatar(p,42)
                                     Column(Modifier.weight(1f).padding(start=8.dp)){
@@ -718,7 +725,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                             db.pref("positions","Gardien,Défenseur,Latéral,Milieu,Ailier,Attaquant").split(",").map{it.trim()}.filter{it.isNotBlank()}.forEach{pos->
                                                 DropdownMenuItem(text={Text(tr(pos))},onClick={
                                                     val index=players.indexOfFirst{it.name==p.name}
-                                                    if(index>=0){players[index]=players[index].copy(position=pos);db.savePlayers(players);playerRevision++;callupRefresh++}
+                                                    if(index>=0){players[index]=players[index].copy(position=pos);db.savePlayers(players);playerRevision++;callupRefresh++;syncRevision++}
                                                     positionMenu=false
                                                 })
                                             }
@@ -745,10 +752,10 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                                         val updatedSlots=currentSlotOrder.toMutableList()
                                                         if(slotIndex>=0)updatedSlots[slotIndex]=sub.name
                                                         val savedSlots=JSONArray();updatedSlots.forEach{savedSlots.put(it)}
-                                                        lineupOrders.put(matchKey,savedSlots);db.saveLineupOrders(lineupOrders)
+                                                        lineupOrders.put(matchKey,savedSlots);db.saveLineupOrders(lineupOrders);syncRevision++
                                                         names[index]=sub.name
                                                         val next=JSONArray();names.forEach{next.put(it)}
-                                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++
+                                                        callups.put(matchKey,next);db.saveCallups(callups);callupRefresh++;syncRevision++
                                                     }
                                                     replaceMenu=false
                                                 })
@@ -761,7 +768,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                             Text(tr("FEUILLE DE MATCH • ") +tactic,fontWeight=FontWeight.Bold,color=Accent)
                             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Photo + N°","Photo","N°").forEach{FilterChip(selected=displayMode==it,onClick={displayMode=it},label={Text(tr(it),fontSize=10.sp)})}}
-                            LineupPreview(players,pickedNames,lineupOrders.optJSONArray(matchKey)?.let{a->(0 until a.length()).map{a.optString(it)}},tactic,displayMode,onSwap={first,second,currentSlots->val slots=currentSlots.toMutableList();val a=slots.indexOf(first);val b=slots.indexOf(second);if(a>=0&&b>=0){val tmp=slots[a];slots[a]=slots[b];slots[b]=tmp};val saved=JSONArray();slots.forEach{saved.put(it)};lineupOrders.put(matchKey,saved);db.saveLineupOrders(lineupOrders);callupRefresh++})
+                            LineupPreview(players,pickedNames,lineupOrders.optJSONArray(matchKey)?.let{a->(0 until a.length()).map{a.optString(it)}},tactic,displayMode,onSwap={first,second,currentSlots->val slots=currentSlots.toMutableList();val a=slots.indexOf(first);val b=slots.indexOf(second);if(a>=0&&b>=0){val tmp=slots[a];slots[a]=slots[b];slots[b]=tmp};val saved=JSONArray();slots.forEach{saved.put(it)};lineupOrders.put(matchKey,saved);db.saveLineupOrders(lineupOrders);callupRefresh++;syncRevision++})
                         }}
                     }
                     "Entraînements"->{
