@@ -251,7 +251,7 @@ private fun BoufaraApp() {
                         item { SectionTitle(title, if (arabic) "معلومات ينشرها مسؤولو الفريق" else "Informations publiées par l'administration") }
                         if (selected == 1) {
                             if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ التحميل" else "Chargement des matchs…", "") }
-                            else if (matches.isNotEmpty()) items(matches) { match -> MatchPublicCard(match, arabic) }
+                            else if (matches.isNotEmpty()) items(matches) { match -> MatchPublicCard(match, arabic, players) }
                             else item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباريات" else "Aucun match publié", if (arabic) "ستظهر المباريات المنشورة هنا." else "Les rencontres publiées apparaîtront ici.") }
                         } else if (selected == 2) {
                             if (playersLoading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل اللاعبين" else "Chargement de l’effectif…", "") }
