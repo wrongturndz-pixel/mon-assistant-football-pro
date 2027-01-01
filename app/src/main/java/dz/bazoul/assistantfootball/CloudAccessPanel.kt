@@ -167,6 +167,7 @@ private fun cloudPublishMatches(token: String, backup: String): Int {
             .put("home_goals", if (home >= 0) home else JSONObject.NULL)
             .put("away_goals", if (away >= 0) away else JSONObject.NULL)
             .put("scorers", runCatching { JSONArray(match.optString("scorers", "[]")) }.getOrElse { JSONArray() })
+            .put("player_stats", runCatching { JSONArray(match.optString("playerStats", "[]")) }.getOrElse { JSONArray() })
             .put("match_time", match.optString("time", ""))
             .put("match_weekday", match.optString("weekday", ""))
             .put("is_cancelled", match.optBoolean("cancelled", false))
