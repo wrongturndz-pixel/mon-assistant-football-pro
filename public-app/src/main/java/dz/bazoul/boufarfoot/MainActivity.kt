@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
 
 private val Forest = Color(0xFF123D32)
 private val Green = Color(0xFF28A879)
@@ -128,14 +129,26 @@ private suspend fun loadPublicPlayers():List<PublicPlayer> = withContext(Dispatc
 }
 
 class MainActivity : ComponentActivity() {
+    private var appResumed by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { BoufaraApp() }
+        setContent { BoufaraApp(appResumed) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        appResumed = true
+    }
+
+    override fun onPause() {
+        appResumed = false
+        super.onPause()
     }
 }
 
 @Composable
-private fun BoufaraApp() {
+private fun BoufaraApp(isResumed: Boolean) {
     var arabic by remember { mutableStateOf(false) }
     var selected by remember { mutableIntStateOf(0) }
     var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
@@ -148,6 +161,16 @@ private fun BoufaraApp() {
     var loadError by remember { mutableStateOf(false) }
     var loadErrorDetail by remember { mutableStateOf("") }
     var refreshKey by remember { mutableIntStateOf(0) }
+    // Actualisation périodique uniquement lorsque BOUFARA FOOT est au premier plan.
+    // Le premier rafraîchissement est immédiat à chaque retour dans l'application.
+    LaunchedEffect(isResumed) {
+        if (isResumed) {
+            while (true) {
+                refreshKey++
+                delay(20_000)
+            }
+        }
+    }
     LaunchedEffect(refreshKey) {
         loading = true
         try {
