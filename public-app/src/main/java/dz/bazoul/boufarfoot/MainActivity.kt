@@ -48,7 +48,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private const val CREATOR_PHOTO_B64 = "B64_PLACEHOLDER"
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
-private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val weekday:String="")
+private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val weekday:String="",val playerStats:List<JSONObject> = emptyList())
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0,val slotOrder:Int=Int.MAX_VALUE)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>,val isGlobal:Boolean=false)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
@@ -81,7 +81,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
     } finally { connection.disconnect() }
 }
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,match_time,match_weekday,venue,competition,home_goals,away_goals,scorers,is_cancelled,cancellation_reason&is_published=eq.true&order=match_date.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,match_time,match_weekday,venue,competition,home_goals,away_goals,scorers,player_stats,is_cancelled,cancellation_reason&is_published=eq.true&order=match_date.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -100,7 +100,7 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
             val o = array.getJSONObject(i)
             val scorerArray = o.optJSONArray("scorers") ?: JSONArray()
             val scorerMap = buildMap { for (j in 0 until scorerArray.length()) { val scorer = scorerArray.optJSONObject(j) ?: continue; val name = scorer.optString("name").trim(); val goals = scorer.optInt("goals", 0); if (name.isNotBlank() && goals > 0) put(name, goals) } }
-            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap,o.optString("match_time"),o.optBoolean("is_cancelled",false),o.optString("cancellation_reason"),o.optString("match_weekday"))
+            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap,o.optString("match_time"),o.optBoolean("is_cancelled",false),o.optString("cancellation_reason"),o.optString("match_weekday"),(o.optJSONArray("player_stats")?.let{arr->(0 until arr.length()).mapNotNull{arr.optJSONObject(it)}}?:emptyList()))
         }
     } finally { connection.disconnect() }
 }
@@ -263,6 +263,10 @@ private fun BoufaraApp(isResumed: Boolean) {
                         item { PublicStatsCard(if (arabic) "الفعالية الهجومية والدفاعية" else "Efficacité offensive et défensive", listOf((if (arabic) "الأهداف المسجلة" else "Buts marqués") to goalsFor.toString(), (if (arabic) "الأهداف المستقبلة" else "Buts encaissés") to goalsAgainst.toString(), (if (arabic) "فارق الأهداف" else "Différence de buts") to (if (goalsFor - goalsAgainst > 0) "+${goalsFor - goalsAgainst}" else (goalsFor - goalsAgainst).toString()), (if (arabic) "معدل التسجيل" else "Moyenne de buts marqués") to String.format(java.util.Locale.FRANCE, "%.2f", if (played.isEmpty()) 0.0 else goalsFor.toDouble() / played.size))) }
                         item { PublicStatsCard(if (arabic) "داخل وخارج الديار" else "Domicile et extérieur", listOf((if (arabic) "مباريات داخل الديار" else "Matchs à domicile") to homeGames.size.toString(), (if (arabic) "انتصارات داخل الديار" else "Victoires à domicile") to homeGames.count { it.home!! > it.away!! }.toString(), (if (arabic) "مباريات خارج الديار" else "Matchs à l’extérieur") to awayGames.size.toString(), (if (arabic) "انتصارات خارج الديار" else "Victoires à l’extérieur") to awayGames.count { it.home!! > it.away!! }.toString())) }
                         item { PublicScorersCard(if (arabic) "أفضل الهدافين" else "Meilleurs buteurs", scorers.take(10).mapNotNull { entry -> (players.firstOrNull { it.name.equals(entry.first,true) } ?: PublicPlayer(entry.first,"","","")) .let { it to entry.second } }, arabic, scorers.isEmpty()) }
+                        val assists = played.flatMap { it.playerStats }.groupBy { it.optString("name") }.mapValues { e -> e.value.sumOf { it.optInt("assists",0) } }.filter { it.key.isNotBlank() && it.value>0 }.toList().sortedByDescending { it.second }
+                        val minutes = played.flatMap { it.playerStats }.groupBy { it.optString("name") }.mapValues { e -> e.value.sumOf { it.optInt("minutes",0) } }.filter { it.key.isNotBlank() && it.value>0 }.toList().sortedByDescending { it.second }
+                        item { PublicStatsCard(if(arabic) "أفضل صانعي الأهداف" else "Meilleurs passeurs", assists.take(10).map { it.first to it.second.toString() }) }
+                        item { PublicStatsCard(if(arabic) "وقت اللعب" else "Temps de jeu cumulé", minutes.take(10).map { it.first to (it.second.toString()+" min") }) }
                         item { PublicStatsCard(if (arabic) "قوام الفريق" else "Effectif", listOf((if (arabic) "عدد اللاعبين المنشورين" else "Joueurs publiés") to players.size.toString(), (if (arabic) "الأكابر" else "Séniors") to players.count { it.category.contains("Séniors", true) }.toString(), (if (arabic) "القدماء" else "Vétérans") to players.count { it.category.contains("Vétérans", true) }.toString())) }
                         if (played.isEmpty()) item { PublicCard(Icons.Filled.Info, if (arabic) "لا توجد نتائج بعد" else "Pas encore de résultats", if (arabic) "أدخل النتائج في تطبيق الإدارة ثم انشرها لعرض الإحصائيات." else "Saisissez les scores dans l’application administrateur puis publiez-les pour alimenter les statistiques.") }
                     } else {
