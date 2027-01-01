@@ -516,9 +516,6 @@ private fun LandscapeCallupPitch(
             drawRect(line, Offset(stroke * 2, (size.height - boxH) / 2), Size(boxW, boxH), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
             drawRect(line, Offset(size.width - boxW - stroke * 2, (size.height - boxH) / 2), Size(boxW, boxH), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
         }
-        Text(if (arabic) "مرمى المنافس" else "BUT ADVERSE", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
-        Text(if (arabic) "مرمى بازول" else "BUT BAZOUL", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp))
-        Text(formation, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
         @Composable fun placeLine(x: Float, members: List<PublicPlayer>) {
             members.forEachIndexed { index, player ->
                 val y = if (members.size == 1) .50f else .14f + (.72f * index / (members.size - 1).toFloat())
