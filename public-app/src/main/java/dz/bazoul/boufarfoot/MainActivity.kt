@@ -47,7 +47,7 @@ private val Canvas = Color(0xFFF5F8F6)
 private const val CREATOR_PHOTO_B64 = "B64_PLACEHOLDER"
 private const val SUPABASE_URL = "https://zvcxyukgjdqcjoclhenv.supabase.co"
 private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp2Y3h5dWtnamRxY2pvY2xoZW52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1ODEyNTYsImV4cCI6MjExNDE1NzI1Nn0.qRzjURq-Npvm6z1WeginwmZer1BpCQQAz18k0Oqp41M"
-private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>)
+private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="")
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0,val slotOrder:Int=Int.MAX_VALUE)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>)
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
@@ -80,7 +80,7 @@ private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatc
     } finally { connection.disconnect() }
 }
 private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatchers.IO) {
-    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,venue,competition,home_goals,away_goals,scorers&is_published=eq.true&order=match_date.asc")
+    val url = URL("$SUPABASE_URL/rest/v1/public_match_posts?select=opponent,match_date,match_time,venue,competition,home_goals,away_goals,scorers,is_cancelled,cancellation_reason&is_published=eq.true&order=match_date.asc")
     val connection = (url.openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 12000
@@ -99,7 +99,7 @@ private suspend fun loadPublicMatches():List<PublicMatch> = withContext(Dispatch
             val o = array.getJSONObject(i)
             val scorerArray = o.optJSONArray("scorers") ?: JSONArray()
             val scorerMap = buildMap { for (j in 0 until scorerArray.length()) { val scorer = scorerArray.optJSONObject(j) ?: continue; val name = scorer.optString("name").trim(); val goals = scorer.optInt("goals", 0); if (name.isNotBlank() && goals > 0) put(name, goals) } }
-            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap)
+            PublicMatch(o.optString("opponent"),o.optString("match_date"),o.optString("venue"),o.optString("competition"),if(o.isNull("home_goals")) null else o.optInt("home_goals"),if(o.isNull("away_goals")) null else o.optInt("away_goals"),scorerMap,o.optString("match_time"),o.optBoolean("is_cancelled",false),o.optString("cancellation_reason"))
         }
     } finally { connection.disconnect() }
 }
@@ -192,7 +192,7 @@ private fun BoufaraApp() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("BOUFARA FOOT", color = Forest, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text(if (arabic) "الأكابر والقدماء • باعزول" else "Séniors et vétérans • Bazoul", color = Muted, fontSize = 12.sp)
+                                Text(if (arabic) "الأكابر والقدماء • بازول" else "Séniors et vétérans • Bazoul", color = Muted, fontSize = 12.sp)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 IconButton(onClick = { refreshKey++ }, enabled = !loading) {
@@ -219,7 +219,7 @@ private fun BoufaraApp() {
                         if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل المباريات" else "Chargement des rencontres…", if (arabic) "يرجى الانتظار" else "Connexion à l'espace public.") }
                         else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Échec de connexion au serveur", loadErrorDetail) }
                         else if (matches.isEmpty()) item { PublicCard(Icons.Filled.EventBusy, if (arabic) "لا توجد مباراة منشورة" else "Aucune rencontre publiée", if (arabic) "ستظهر هنا المباريات التي يوافق المسؤول على نشرها." else "Les matchs apparaîtront ici après validation de leur publication dans Admin.") }
-                        else items(matches) { match -> MatchPublicCard(match, arabic) }
+                        else items(matches) { match -> MatchPublicCard(match, arabic, players) }
                     } else if (selected == 3) {
                         item { SectionTitle(if (arabic) "اللاعبون المستدعون" else "Joueurs convoqués", if (arabic) "القوائم الرسمية المنشورة من إدارة الفريق" else "Listes officielles publiées par l’administration de l’équipe") }
                         if (callupsError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر تحميل الاستدعاءات" else "Impossible de charger les convocations", callupsError) }
@@ -235,11 +235,11 @@ private fun BoufaraApp() {
                         val scorers = played.flatMap { it.scorers.entries }.groupBy { it.key }.mapValues { entry -> entry.value.sumOf { it.value } }.toList().sortedByDescending { it.second }
                         val homeGames = played.filter { it.venue.contains("Domicile", true) }
                         val awayGames = played.filter { it.venue.contains("Extérieur", true) || it.venue.contains("Exterieur", true) }
-                        item { SectionTitle(if (arabic) "إحصائيات الموسم" else "Statistiques de la saison", if (arabic) "أكابر وقدامى باعزول • 2026–2027" else "Séniors et vétérans de Bazoul • 2026–2027") }
+                        item { SectionTitle(if (arabic) "إحصائيات الموسم" else "Statistiques de la saison", if (arabic) "أكابر وقدامى بازول • 2026–2027" else "Séniors et vétérans de Bazoul • 2026–2027") }
                         item { PublicStatsCard(if (arabic) "الحصيلة العامة" else "Bilan général", listOf((if (arabic) "المباريات الملعوبة" else "Matchs joués") to played.size.toString(), (if (arabic) "الانتصارات" else "Victoires") to wins.toString(), (if (arabic) "التعادلات" else "Nuls") to draws.toString(), (if (arabic) "الهزائم" else "Défaites") to losses.toString(), (if (arabic) "النقاط" else "Points") to (wins * 3 + draws).toString(), (if (arabic) "نسبة الفوز" else "Taux de victoire") to (if (played.isEmpty()) 0 else wins * 100 / played.size).toString() + " %")) }
                         item { PublicStatsCard(if (arabic) "الفعالية الهجومية والدفاعية" else "Efficacité offensive et défensive", listOf((if (arabic) "الأهداف المسجلة" else "Buts marqués") to goalsFor.toString(), (if (arabic) "الأهداف المستقبلة" else "Buts encaissés") to goalsAgainst.toString(), (if (arabic) "فارق الأهداف" else "Différence de buts") to (if (goalsFor - goalsAgainst > 0) "+${goalsFor - goalsAgainst}" else (goalsFor - goalsAgainst).toString()), (if (arabic) "معدل التسجيل" else "Moyenne de buts marqués") to String.format(java.util.Locale.FRANCE, "%.2f", if (played.isEmpty()) 0.0 else goalsFor.toDouble() / played.size))) }
                         item { PublicStatsCard(if (arabic) "داخل وخارج الديار" else "Domicile et extérieur", listOf((if (arabic) "مباريات داخل الديار" else "Matchs à domicile") to homeGames.size.toString(), (if (arabic) "انتصارات داخل الديار" else "Victoires à domicile") to homeGames.count { it.home!! > it.away!! }.toString(), (if (arabic) "مباريات خارج الديار" else "Matchs à l’extérieur") to awayGames.size.toString(), (if (arabic) "انتصارات خارج الديار" else "Victoires à l’extérieur") to awayGames.count { it.home!! > it.away!! }.toString())) }
-                        item { PublicStatsCard(if (arabic) "أفضل الهدافين" else "Meilleurs buteurs", if (scorers.isEmpty()) listOf((if (arabic) "البيانات" else "Information") to (if (arabic) "لا توجد بيانات هدافين" else "Aucun buteur renseigné")) else scorers.take(10).mapIndexed { index, entry -> (index + 1).toString() + ". " + entry.first to (entry.second.toString() + (if (arabic) " هدف" else " but(s)")) }) }
+                        item { PublicScorersCard(if (arabic) "أفضل الهدافين" else "Meilleurs buteurs", scorers.take(10).mapNotNull { entry -> players.firstOrNull { it.name.equals(entry.first,true) }?.let { it to entry.second } }, arabic, scorers.isEmpty()) }
                         item { PublicStatsCard(if (arabic) "قوام الفريق" else "Effectif", listOf((if (arabic) "عدد اللاعبين المنشورين" else "Joueurs publiés") to players.size.toString(), (if (arabic) "الأكابر" else "Séniors") to players.count { it.category.contains("Séniors", true) }.toString(), (if (arabic) "القدماء" else "Vétérans") to players.count { it.category.contains("Vétérans", true) }.toString())) }
                         if (played.isEmpty()) item { PublicCard(Icons.Filled.Info, if (arabic) "لا توجد نتائج بعد" else "Pas encore de résultats", if (arabic) "أدخل النتائج في تطبيق الإدارة ثم انشرها لعرض الإحصائيات." else "Saisissez les scores dans l’application administrateur puis publiez-les pour alimenter les statistiques.") }
                     } else {
@@ -334,7 +334,7 @@ private fun BoufaraApp() {
                                         )
                                         Text(
                                             if (arabic)
-                                                "فضاء لمتابعة أخبار فريق باعزول ومبارياته ونتائجه وقائمة لاعبيه والاستدعاءات المنشورة."
+                                                "فضاء لمتابعة أخبار فريق بازول ومبارياته ونتائجه وقائمة لاعبيه والاستدعاءات المنشورة."
                                             else
                                                 "BOUFARA FOOT est l’espace public de l’équipe de Bazoul. Il permet aux joueurs et aux supporters de consulter les actualités, les matchs, les résultats, l’effectif et les convocations publiées.",
                                             color = Ink,
@@ -478,7 +478,7 @@ private fun LandscapeCallupPitch(
             drawRect(line, Offset(size.width - boxW - stroke * 2, (size.height - boxH) / 2), Size(boxW, boxH), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
         }
         Text(if (arabic) "مرمى المنافس" else "BUT ADVERSE", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp))
-        Text(if (arabic) "مرمى باعزول" else "BUT BAZOUL", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp))
+        Text(if (arabic) "مرمى بازول" else "BUT BAZOUL", color = Color.White.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 4.dp))
         Text(formation, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
         @Composable fun placeLine(x: Float, members: List<PublicPlayer>) {
             members.forEachIndexed { index, player ->
@@ -584,16 +584,33 @@ private fun PublicPlayerCard(player: PublicPlayer, arabic: Boolean) {
 }
 
 @Composable
-private fun MatchPublicCard(match: PublicMatch, arabic: Boolean) {
+private fun PublicScorersCard(title: String, scorers: List<Pair<PublicPlayer,Int>>, arabic: Boolean, empty: Boolean) {
+    Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=Color.White),elevation=CardDefaults.cardElevation(1.dp)) {
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            Text(title,color=Forest,fontWeight=FontWeight.Bold,fontSize=15.sp)
+            if(empty || scorers.isEmpty()) Text(if(arabic)"لا توجد بيانات هدافين" else "Aucun buteur renseigné",color=Muted,fontSize=12.sp)
+            else scorers.forEachIndexed { index, entry -> Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                if(entry.first.photoUrl.isNotBlank()) AsyncImage(model=entry.first.photoUrl,contentDescription=entry.first.name,contentScale=ContentScale.Crop,modifier=Modifier.size(42.dp).clip(CircleShape)) else Box(Modifier.size(42.dp).background(Mint,CircleShape),contentAlignment=Alignment.Center){Icon(Icons.Filled.Person,null,tint=Forest)}
+                Text("${index+1}. ${entry.first.name}",Modifier.weight(1f),color=Ink,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                Text("${entry.second}"+(if(arabic)" هدف" else " but(s)"),color=Green,fontWeight=FontWeight.Bold,fontSize=12.sp)
+            } }
+        }
+    }
+}
+
+@Composable
+private fun MatchPublicCard(match: PublicMatch, arabic: Boolean, players: List<PublicPlayer>) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(if (arabic) "باعزول • ${match.venue}" else "BAZOUL • ${match.venue.uppercase()}", color = Green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(if (match.cancelled) { if (arabic) "المباراة ملغاة" else "MATCH ANNULÉ" } else if (arabic) "بازول • ${match.venue}" else "BAZOUL • ${match.venue.uppercase()}", color = if(match.cancelled) Color(0xFFB94A48) else Green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (arabic) "باعزول" else "Bazoul", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(if (arabic) "بازول" else "Bazoul", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(if (match.home != null && match.away != null) "${match.home} – ${match.away}" else "VS", color = Green, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text(match.opponent, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text("${match.date} • ${match.competition}", color = Muted, fontSize = 12.sp)
+            Text(match.date+(if(match.time.isNotBlank())" • "+match.time else "")+" • "+match.competition, color = Muted, fontSize = 12.sp)
+            if(match.cancelled && match.cancelReason.isNotBlank()) Text((if(arabic)"سبب الإلغاء: " else "Motif de l’annulation : ")+match.cancelReason,color=Color(0xFFB94A48),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+            if(match.scorers.isNotEmpty() && !match.cancelled){Text(if(arabic)"مسجلو الأهداف" else "BUTEURS",color=Forest,fontSize=10.sp,fontWeight=FontWeight.Bold);match.scorers.forEach{(name,count)->val photo=players.firstOrNull{it.name.equals(name,true)}?.photoUrl.orEmpty();Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){if(photo.isNotBlank())AsyncImage(model=photo,contentDescription=name,contentScale=ContentScale.Crop,modifier=Modifier.size(30.dp).clip(CircleShape)) else Icon(Icons.Filled.Person,null,tint=Muted,modifier=Modifier.size(30.dp));Text(name,Modifier.weight(1f),color=Ink,fontSize=12.sp);Text("× $count",color=Green,fontWeight=FontWeight.Bold)}}}
         }
     }
 }
