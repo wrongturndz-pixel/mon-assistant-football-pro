@@ -142,6 +142,7 @@ private fun cloudLoadWorkspace(token: String): String? {
     return if (rows.length() == 0) null else rows.optJSONObject(0)?.optJSONObject("payload")?.toString()
 }
 
+// Publie également les statistiques individuelles structurées de chaque rencontre.
 private fun cloudPublishMatches(token: String, backup: String): Int {
     val matches = JSONObject(backup).optJSONArray("matches") ?: JSONArray()
     val posts = JSONArray()
