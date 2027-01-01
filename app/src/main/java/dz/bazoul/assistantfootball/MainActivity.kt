@@ -469,6 +469,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     val matches=remember{mutableStateListOf<MatchItem>().apply{addAll(db.matches())}}
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
     val callups=remember{db.callups()}
+    val globalCallupPool=remember{mutableStateListOf<String>().apply{val raw=db.pref("global_callup_pool","");if(raw.isBlank()){addAll(players.map{it.name});val initial=JSONArray();forEach{initial.put(it)};db.setPref("global_callup_pool",initial.toString())}else{val saved=runCatching{JSONArray(raw)}.getOrElse{JSONArray()};for(i in 0 until saved.length()){val n=saved.optString(i);if(n.isNotBlank()&&players.any{it.name==n}&&!contains(n))add(n)}}}}
     val lineupOrders=remember{db.lineupOrders()}
     var tab by remember{mutableStateOf(if(authCallbackUri != null) "Espace en ligne" else "Accueil")}
     var appAppearance by remember{mutableStateOf(db.pref("appearance","Sombre"))}
@@ -651,10 +652,12 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         if(playerSyncMessage.isNotBlank()) item{Text(playerSyncMessage,color=Accent,fontSize=11.sp)}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Toutes","Séniors","Vétérans").forEach{FilterChip(selected=filter==it,onClick={filter=it},label={Text(it)})}}}
                         val visible=players.filter{filter=="Toutes"||it.category.contains(filter)}
+                        item{Text(tr("Cochez les joueurs à convoquer pour les prochains matchs.")+" • "+globalCallupPool.size+" "+tr("joueur(s) sélectionné(s)"),color=Accent,fontSize=11.sp,fontWeight=FontWeight.SemiBold)}
                         if(visible.isEmpty())item{PanelCard("EFFECTIF VIDE","Ajoutez vos joueurs avec leur poste, numéro et coordonnées.")}
                         items(visible, key={it.name}){p->
                             Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()){
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Checkbox(checked=globalCallupPool.contains(p.name),onCheckedChange={checked->if(checked){if(!globalCallupPool.contains(p.name))globalCallupPool.add(p.name)}else globalCallupPool.remove(p.name);val saved=JSONArray();globalCallupPool.forEach{saved.put(it)};db.setPref("global_callup_pool",saved.toString());callupRefresh++})
                                     PlayerAvatar(p,48)
                                     Column(Modifier.weight(1f).padding(start=10.dp)){Text(p.name,fontWeight=FontWeight.Bold);Text(p.category+" • "+p.position+" • N° "+p.number,color=Muted,fontSize=12.sp);if(p.phone.isNotBlank())Text(tr("Tél. ") +p.phone,color=Muted,fontSize=11.sp)}
                                     IconButton(onClick={editingPlayerIndex=players.indexOf(p);selectedPhotoUri=p.photoUri;playerDialog=true}){Icon(Icons.Default.Edit,"Modifier",tint=Accent)}
@@ -675,18 +678,21 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         callupRefresh
                         val picked=callups.optJSONArray(matchKey)?:JSONArray()
                         // Nettoyer les anciennes sélections : ne garder que les joueurs encore présents dans l’effectif, sans doublons.
-                        val pickedNames=(0 until picked.length()).map{picked.optString(it)}.distinct().filter{n->players.any{it.name==n}}.take(11)
+                        val pickedNames=(0 until picked.length()).map{picked.optString(it)}.distinct().filter{n->players.any{it.name==n}&&globalCallupPool.contains(n)}.take(11)
                         if(pickedNames.size != picked.length()) {
                             val cleaned=JSONArray()
                             pickedNames.forEach{cleaned.put(it)}
                             callups.put(matchKey,cleaned)
                             db.saveCallups(callups)
                         }
-                        val pickedPlayers=pickedNames.mapNotNull{n->players.firstOrNull{it.name==n}}
-                        val substitutes=players.filter{it.name !in pickedNames}
-                        item{PanelCard("TITULAIRES",pickedPlayers.size.toString()+" / 11 titulaire(s)","Cochez les 11 titulaires. Tous les joueurs non cochés seront automatiquement remplaçants.")}
+                        val poolPlayers=players.filter{it.name in globalCallupPool}
+                        val pickedPlayers=pickedNames.mapNotNull{n->poolPlayers.firstOrNull{it.name==n}}
+                        val substitutes=poolPlayers.filter{it.name !in pickedNames}
+                        item{PanelCard("LISTE DES CONVOQUÉS",poolPlayers.size.toString()+" joueur(s) • "+pickedPlayers.size+" titulaire(s) • "+substitutes.size+" remplaçant(s)","La sélection globale se fait dans Effectif. Ici, choisissez jusqu’à 11 titulaires ; les autres joueurs sélectionnés seront remplaçants.")}
                         item{Text(tr("TITULAIRES"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}
-                        val orderedConvocationPlayers=players.sortedWith(compareBy<Player>{val order=pickedNames.indexOf(it.name);if(order<0)Int.MAX_VALUE else order}.thenBy{it.name})
+                        if(pickedPlayers.isEmpty())item{Text(tr("Aucun titulaire désigné pour le moment."),color=Muted,fontSize=11.sp)}
+                        val orderedConvocationPlayers=pickedPlayers+substitutes
+                        if(substitutes.isNotEmpty())item{Text(tr("REMPLAÇANTS"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}
                         items(orderedConvocationPlayers, key={it.name}){p->
                             val checked=pickedNames.contains(p.name)
                             var replaceMenu by remember(p.name,matchKey){mutableStateOf(false)}
