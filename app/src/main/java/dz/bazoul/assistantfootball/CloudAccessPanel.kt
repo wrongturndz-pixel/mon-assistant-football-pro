@@ -561,6 +561,9 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
     var message by remember { mutableStateOf("Connectez-vous avec votre compte autorisé pour accéder à l'espace en ligne.") }
     var busy by remember { mutableStateOf(false) }
     var signupMode by remember { mutableStateOf(false) }
+    var recoveryMode by remember { mutableStateOf(false) }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmNewPassword by remember { mutableStateOf("") }
     val publicPrefs = remember { appContext.getSharedPreferences("football_public_player_fields", Context.MODE_PRIVATE) }
     var showPlayerPhoto by remember { mutableStateOf(publicPrefs.getBoolean("photo", true)) }
     var showPlayerCategory by remember { mutableStateOf(publicPrefs.getBoolean("category", true)) }
@@ -592,9 +595,14 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
             val callback = Uri.parse(raw)
             val fragmentParams = Uri.parse("https://callback.invalid/?${callback.fragment.orEmpty()}")
             val access = callback.getQueryParameter("access_token") ?: fragmentParams.getQueryParameter("access_token")
+            val callbackType = callback.getQueryParameter("type") ?: fragmentParams.getQueryParameter("type")
             val errorText = callback.getQueryParameter("error_description") ?: fragmentParams.getQueryParameter("error_description")
             if (!errorText.isNullOrBlank()) {
                 message = "Confirmation impossible : ${Uri.decode(errorText)}"
+            } else if (!access.isNullOrBlank() && callbackType == "recovery") {
+                token = access
+                recoveryMode = true
+                message = "Lien de récupération validé. Choisissez un nouveau mot de passe."
             } else if (!access.isNullOrBlank()) {
                 runTask {
                     token = access
@@ -702,7 +710,26 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                     Text("ESPACE EN LIGNE", color = Accent, style = MaterialTheme.typography.titleMedium)
                 }
                 Text("Connexion sécurisée des responsables de l'équipe. Les comptes ordinaires ne disposent d'aucun accès de gestion.", color = Muted)
-                if (token == null) {
+                if (recoveryMode) {
+                    Text("NOUVEAU MOT DE PASSE", color = Accent, style = MaterialTheme.typography.titleSmall)
+                    Text("Saisissez un nouveau mot de passe pour votre compte administrateur.", color = Muted)
+                    OutlinedTextField(newPassword, { newPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Nouveau mot de passe") }, singleLine = true)
+                    OutlinedTextField(confirmNewPassword, { confirmNewPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirmer le mot de passe") }, singleLine = true)
+                    Button(enabled = !busy && newPassword.length >= 8 && newPassword == confirmNewPassword, onClick = {
+                        runTask {
+                            withContext(Dispatchers.IO) {
+                                cloudRequest("/auth/v1/user", "PUT", JSONObject().put("password", newPassword), token)
+                            }
+                            token = null
+                            recoveryMode = false
+                            password = ""
+                            newPassword = ""
+                            confirmNewPassword = ""
+                            message = "Mot de passe modifié avec succès. Vous pouvez maintenant vous connecter."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer le nouveau mot de passe") }
+                    TextButton(onClick = { token = null; recoveryMode = false; newPassword = ""; confirmNewPassword = "" }) { Text("Retour à la connexion") }
+                } else if (token == null) {
                     OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Adresse e-mail") }, singleLine = true)
                     OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Mot de passe") }, singleLine = true)
                     Button(
@@ -750,6 +777,16 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                     ) { Icon(Icons.Default.Lock, null); Spacer(Modifier.width(7.dp)); Text(if (signupMode) "Créer mon compte" else "Se connecter") }
                     TextButton(onClick = { signupMode = !signupMode }) {
                         Text(if (signupMode) "J'ai déjà un compte : me connecter" else "Première connexion : créer un compte")
+                    }
+                    if (!signupMode) {
+                        TextButton(enabled = !busy && email.contains("@"), onClick = {
+                            runTask {
+                                withContext(Dispatchers.IO) {
+                                    cloudRequest("/auth/v1/recover?redirect_to=\u0024{Uri.encode(AUTH_REDIRECT_URL)}", "POST", JSONObject().put("email", email.trim()))
+                                }
+                                message = "Si cette adresse correspond à un compte, un e-mail de récupération vient d'être envoyé. Consultez aussi les courriers indésirables."
+                            }
+                        }) { Text("Mot de passe oublié ?") }
                     }
                 } else {
                     Text(signedEmail, style = MaterialTheme.typography.titleSmall)
