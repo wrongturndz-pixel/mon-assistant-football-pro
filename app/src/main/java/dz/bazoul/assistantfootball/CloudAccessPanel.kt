@@ -571,6 +571,19 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
     var showPlayerCategory by remember { mutableStateOf(publicPrefs.getBoolean("category", true)) }
     var showPlayerPosition by remember { mutableStateOf(publicPrefs.getBoolean("position", true)) }
     var showPlayerNumber by remember { mutableStateOf(publicPrefs.getBoolean("number", true)) }
+    var newsTitle by remember { mutableStateOf("") }
+    var newsContent by remember { mutableStateOf("") }
+    var newsRows by remember { mutableStateOf(emptyList<JSONObject>()) }
+    suspend fun refreshClubNews(access: String) {
+        val c = (URL("$CLOUD_URL/rest/v1/club_news?select=id,title,content,is_published,created_at&order=created_at.desc").openConnection() as HttpURLConnection)
+        c.requestMethod = "GET"; c.setRequestProperty("apikey", CLOUD_KEY); c.setRequestProperty("Authorization", "Bearer $access")
+        val code = c.responseCode
+        val raw = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        c.disconnect()
+        if (code !in 200..299) throw IllegalStateException("Erreur actualités ($code) : $raw")
+        val rows = JSONArray(raw)
+        newsRows = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+    }
 
     fun runTask(task: suspend () -> Unit) {
         if (busy) {
@@ -819,6 +832,41 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             message = if (count == 0) "Aucune rencontre à publier." else "$count rencontre(s) publiées ou mises à jour dans BOUFARA FOOT."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Publier le calendrier et les résultats") }
+
+                    Divider()
+                    Text("Actualités du club", style = MaterialTheme.typography.titleSmall)
+                    Text("Publiez ici les informations qui apparaîtront dans À LA UNE sur BOUFARA FOOT.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(newsTitle, { newsTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Titre de l’actualité") }, singleLine = true)
+                    OutlinedTextField(newsContent, { newsContent = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contenu de l’actualité") }, minLines = 3)
+                    Button(enabled = !busy && newsTitle.isNotBlank(), onClick = {
+                        runTask {
+                            withContext(Dispatchers.IO) { cloudRequest("/rest/v1/club_news", "POST", JSONObject().put("title", newsTitle.trim()).put("content", newsContent.trim()).put("is_published", true), token!!) }
+                            newsTitle = ""; newsContent = ""
+                            withContext(Dispatchers.IO) { refreshClubNews(token!!) }
+                            message = "Actualité publiée dans BOUFARA FOOT."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’actualité") }
+                    OutlinedButton(enabled = !busy, onClick = { runTask { withContext(Dispatchers.IO) { refreshClubNews(token!!) }; message = "Actualités actualisées." } }, modifier = Modifier.fillMaxWidth()) { Text("Actualiser la liste") }
+                    newsRows.forEach { news ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(news.optString("title"), style = MaterialTheme.typography.titleSmall)
+                            Text(if (news.optBoolean("is_published")) "Publiée" else "Brouillon", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(enabled = !busy, onClick = { runTask {
+                                    val publish = !news.optBoolean("is_published")
+                                    withContext(Dispatchers.IO) { cloudRequest("/rest/v1/club_news?id=eq." + news.optString("id"), "PATCH", JSONObject().put("is_published", publish), token!!) }
+                                    withContext(Dispatchers.IO) { refreshClubNews(token!!) }
+                                    message = if (publish) "Actualité publiée." else "Actualité dépubliée."
+                                } }) { Text(if (news.optBoolean("is_published")) "Dépublier" else "Publier") }
+                                TextButton(enabled = !busy, onClick = { runTask {
+                                    withContext(Dispatchers.IO) { cloudRequest("/rest/v1/club_news?id=eq." + news.optString("id"), "DELETE", null, token!!) }
+                                    withContext(Dispatchers.IO) { refreshClubNews(token!!) }
+                                    message = "Actualité supprimée."
+                                } }) { Icon(Icons.Default.Delete, null); Text("Supprimer") }
+                            }
+                        }
+                        Divider()
+                    }
                     Text("Publication de l'effectif et des joueurs convoqués", style = MaterialTheme.typography.titleSmall)
                     Text("Gérez ici les deux publications destinées à BOUFARA FOOT.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(enabled = !busy, onClick = {
