@@ -574,6 +574,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
     var newsTitle by remember { mutableStateOf("") }
     var newsContent by remember { mutableStateOf("") }
     var newsRows by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var selectedNews by remember { mutableStateOf<JSONObject?>(null) }
     suspend fun refreshClubNews(access: String) {
         val c = (URL("$CLOUD_URL/rest/v1/club_news?select=id,title,content,is_published,created_at&order=created_at.desc").openConnection() as HttpURLConnection)
         c.requestMethod = "GET"; c.setRequestProperty("apikey", CLOUD_KEY); c.setRequestProperty("Authorization", "Bearer $access")
@@ -852,6 +853,9 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                             Text(news.optString("title"), style = MaterialTheme.typography.titleSmall)
                             Text(if (news.optBoolean("is_published")) "Publiée" else "Brouillon", color = Muted, style = MaterialTheme.typography.bodySmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(enabled = !busy, onClick = { selectedNews = news }) {
+                                    Text("Afficher")
+                                }
                                 TextButton(enabled = !busy, onClick = { runTask {
                                     val publish = !news.optBoolean("is_published")
                                     withContext(Dispatchers.IO) { cloudRequest("/rest/v1/club_news?id=eq." + news.optString("id"), "PATCH", JSONObject().put("is_published", publish), token!!) }
@@ -989,6 +993,21 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                 Text(message, color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+    selectedNews?.let { news ->
+        AlertDialog(
+            onDismissRequest = { selectedNews = null },
+            title = { Text(news.optString("title", "Actualité du club")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (news.optBoolean("is_published")) "Statut : publiée" else "Statut : brouillon", color = Muted, style = MaterialTheme.typography.labelMedium)
+                    Text(news.optString("content").ifBlank { "Aucun contenu renseigné." })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedNews = null }) { Text("Fermer") }
+            }
+        )
     }
     if (pendingBackup != null) {
         AlertDialog(
