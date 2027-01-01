@@ -598,6 +598,8 @@ private fun PublicScorersCard(title: String, scorers: List<Pair<PublicPlayer,Int
     }
 }
 
+private fun formatPublicMatchDate(value:String):String = runCatching { val parsed=java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.ROOT).apply{isLenient=false}.parse(value) ?: return value; java.text.SimpleDateFormat("dd/MM/yyyy",java.util.Locale.FRANCE).format(parsed) }.getOrDefault(value)
+
 @Composable
 private fun MatchPublicCard(match: PublicMatch, arabic: Boolean, players: List<PublicPlayer>) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
@@ -608,7 +610,7 @@ private fun MatchPublicCard(match: PublicMatch, arabic: Boolean, players: List<P
                 Text(if(match.cancelled) { if(arabic) "ملغاة" else "ANNULÉ" } else if (match.home != null && match.away != null) "${match.home} – ${match.away}" else "VS", color = if(match.cancelled) Color(0xFFB94A48) else Green, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text(match.opponent, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
-            Text(match.date+(if(match.time.isNotBlank())" • "+match.time else "")+" • "+match.competition, color = Muted, fontSize = 12.sp)
+            Text(formatPublicMatchDate(match.date)+(if(match.time.isNotBlank())" • "+match.time else "")+" • "+match.competition, color = Muted, fontSize = 12.sp)
             if(match.cancelled && match.cancelReason.isNotBlank()) Text((if(arabic)"سبب الإلغاء: " else "Motif de l’annulation : ")+match.cancelReason,color=Color(0xFFB94A48),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
             if(match.scorers.isNotEmpty() && !match.cancelled){Text(if(arabic)"مسجلو الأهداف" else "BUTEURS",color=Forest,fontSize=10.sp,fontWeight=FontWeight.Bold);match.scorers.forEach{(name,count)->val photo=players.firstOrNull{it.name.equals(name,true)}?.photoUrl.orEmpty();Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){if(photo.isNotBlank())AsyncImage(model=photo,contentDescription=name,contentScale=ContentScale.Crop,modifier=Modifier.size(30.dp).clip(CircleShape)) else Icon(Icons.Filled.Person,null,tint=Muted,modifier=Modifier.size(30.dp));Text(name,Modifier.weight(1f),color=Ink,fontSize=12.sp);Text("× $count",color=Green,fontWeight=FontWeight.Bold)}}}
         }
