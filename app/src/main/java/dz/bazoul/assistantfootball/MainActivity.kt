@@ -1046,10 +1046,6 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
     }
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                Text(tr("TERRAIN • BAZOUL"),color=Color.White.copy(alpha=.9f),fontSize=10.sp,fontWeight=FontWeight.Bold)
-                Text(formation,color=Accent,fontSize=11.sp,fontWeight=FontWeight.ExtraBold)
-            }
             // Terrain tactique en lecture seule : les changements se font avec les menus de la liste.
             BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.25f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF176342))) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -1061,8 +1057,6 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
                     drawRect(line,Offset(stroke*2,(size.height-boxH)/2),Size(boxW,boxH),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
                     drawRect(line,Offset(size.width-boxW-stroke*2,(size.height-boxH)/2),Size(boxW,boxH),style=androidx.compose.ui.graphics.drawscope.Stroke(stroke))
                 }
-                Text(tr("BUT ADVERSE"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterStart).padding(start=3.dp))
-                Text(tr("VOTRE BUT"),color=Color.White.copy(alpha=.7f),fontSize=7.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.CenterEnd).padding(end=3.dp))
                 @Composable fun placeLine(x:Float,members:List<Player>){
                     members.forEachIndexed{index,player->
                         val y=if(members.size==1).50f else .14f+(.72f*index/(members.size-1).toFloat())
