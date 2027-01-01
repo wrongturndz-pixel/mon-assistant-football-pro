@@ -303,6 +303,32 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
     val lineupOrders = root.optJSONObject("lineup_orders") ?: JSONObject()
     val playerMap = buildMap<String, JSONObject> { for (i in 0 until players.length()) { val p = players.optJSONObject(i) ?: continue; val name = p.optString("name").trim(); if (name.isNotBlank()) put(name, p) } }
     val posts = JSONArray()
+    // Publication distincte de la liste globale retenue. Elle ne modifie jamais
+    // les convocations de match ni les emplacements sauvegardés sur le terrain.
+    if (root.has("global_callup_pool")) {
+        val selectedPool = root.optJSONArray("global_callup_pool") ?: JSONArray()
+        val globalPlayers = JSONArray()
+        val globalNames = (0 until selectedPool.length()).map { selectedPool.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
+        globalNames.forEachIndexed { slot, name ->
+            val p = playerMap[name] ?: return@forEachIndexed
+            val photoId = java.security.MessageDigest.getInstance("SHA-256").digest((name.lowercase(Locale.ROOT) + "|" + p.optString("category").lowercase(Locale.ROOT) + "|" + p.optString("number")).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            val photoUrl = if (showPhoto) uploadPublicPlayerPhoto(context, token, p.optString("photoUri"), "players/$photoId") else null
+            globalPlayers.put(JSONObject().put("name", name)
+                .put("category", if (showCategory) p.optString("category") else "")
+                .put("position", if (showPosition) p.optString("position") else "")
+                .put("number", if (showNumber) p.optString("number") else "")
+                .put("photo_url", photoUrl ?: JSONObject.NULL)
+                .put("is_starter", false)
+                .put("slot_order", slot))
+        }
+        posts.put(JSONObject().put("local_id", "global_callup_pool")
+            .put("match_label", "LISTE GLOBALE")
+            .put("opponent", "Joueurs retenus")
+            .put("match_date", JSONObject.NULL)
+            .put("formation", "")
+            .put("players", globalPlayers)
+            .put("is_published", true))
+    }
     val keys = callups.keys()
     while (keys.hasNext()) {
         val label = keys.next()
@@ -665,9 +691,9 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                     OutlinedButton(enabled = !busy, onClick = {
                         runTask {
                             val count = withContext(Dispatchers.IO) { cloudPublishCallups(token!!, backupProvider(), appContext, showPlayerPhoto, showPlayerCategory, showPlayerPosition, showPlayerNumber) }
-                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count liste(s) de joueurs convoqués publiée(s) dans BOUFARA FOOT."
+                            message = if (count == 0) "Aucune convocation à publier. Vérifiez d’abord la rubrique Convocations." else "$count publication(s) actualisée(s) dans BOUFARA FOOT (liste globale et convocations de match)."
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier les joueurs convoqués") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Publier la liste globale et les convocations") }
                     Divider()
                     Text("Informations affichées sur les fiches des joueurs", style = MaterialTheme.typography.titleSmall)
                     Text("Cochez les informations à afficher pour l'effectif et les joueurs convoqués.", color = Muted, style = MaterialTheme.typography.bodySmall)
