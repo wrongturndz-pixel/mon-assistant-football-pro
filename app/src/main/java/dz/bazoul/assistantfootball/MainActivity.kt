@@ -391,7 +391,7 @@ private fun persistPlayerPhoto(context: Context, source: Uri): String {
 }
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
-data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="",val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val cards:String="")
+data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="",val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val cards:String="",val weekday:String="")
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
 data class DeleteRequest(val kind:String,val index:Int,val label:String)
 
@@ -426,14 +426,14 @@ private fun sanitizeCallups(matches:JSONArray, source:JSONObject):JSONObject {
 private class Store(c:Context) {
     private val p=c.getSharedPreferences("football_pro",Context.MODE_PRIVATE)
     fun players():List<Player>{ val a=arr("players"); return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{ o->Player(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("phone"),o.optString("photoUri"))}}}
-    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"),o.optString("time"),o.optBoolean("cancelled",false),o.optString("cancelReason"),o.optString("cards"))}}}
+    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"),o.optString("time"),o.optBoolean("cancelled",false),o.optString("cancelReason"),o.optString("cards"),o.optString("weekday"))}}}
     fun trainings():List<Training>{val a=arr("trainings");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->Training(o.optString("date"),o.optString("theme"),o.optString("place"),o.optString("attendance"))}}}
     fun callups():JSONObject=runCatching{JSONObject(p.getString("callups","{}"))}.getOrElse{JSONObject()}
     fun lineupOrders():JSONObject=runCatching{JSONObject(p.getString("lineup_orders","{}"))}.getOrElse{JSONObject()}
     fun saveLineupOrders(v:JSONObject){p.edit().putString("lineup_orders",v.toString()).apply()}
     private fun arr(k:String)=runCatching{JSONArray(p.getString(k,"[]"))}.getOrElse{JSONArray()}
     fun savePlayers(v:List<Player>){val a=JSONArray();v.forEach{a.put(JSONObject().put("name",it.name).put("category",it.category).put("position",it.position).put("number",it.number).put("phone",it.phone).put("photoUri",it.photoUri))};p.edit().putString("players",a.toString()).apply()}
-    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes).put("time",it.time).put("cancelled",it.cancelled).put("cancelReason",it.cancelReason).put("cards",it.cards))};p.edit().putString("matches",a.toString()).apply()}
+    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes).put("time",it.time).put("cancelled",it.cancelled).put("cancelReason",it.cancelReason).put("cards",it.cards).put("weekday",it.weekday))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
     fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).put("lineup_orders",lineupOrders()).toString(2)
