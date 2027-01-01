@@ -285,6 +285,35 @@ suspend fun autoSyncPublicPlayers(context: Context, backup: String): Int? = with
     cloudPublishPlayers(access, backup, context, prefs.getBoolean("photo", true), prefs.getBoolean("category", true), prefs.getBoolean("position", true), prefs.getBoolean("number", true))
 }
 
+
+private fun buildPublishedLineupSlotOrder(players: JSONArray, playerMap: Map<String, JSONObject>, starterNames: List<String>, formation: String): List<String> {
+    fun role(name: String): Int {
+        val position = playerMap[name]?.optString("position").orEmpty().lowercase(Locale.ROOT)
+        return when {
+            "gardien" in position || "goal" in position -> 0
+            "défenseur" in position || "defenseur" in position || "latéral" in position || "lateral" in position || "arrière" in position || "arriere" in position -> 1
+            "milieu" in position -> 2
+            "ailier" in position || "attaquant" in position || "avant" in position -> 3
+            else -> 4
+        }
+    }
+    val parsed = formation.split("-").mapNotNull { it.trim().toIntOrNull() }
+    val counts = if (parsed.size in 2..4 && parsed.all { it > 0 } && parsed.sum() == 10) parsed else listOf(4, 3, 3)
+    val selected = starterNames.filter { playerMap.containsKey(it) }
+    val goalkeeper = selected.firstOrNull { role(it) == 0 } ?: selected.firstOrNull()
+    val remaining = selected.filter { it != goalkeeper }.toMutableList()
+    val lineRoles = when (counts.size) { 4 -> listOf(1, 2, 2, 3); 3 -> listOf(1, 2, 3); else -> listOf(1, 3) }
+    val lines = mutableListOf<String>()
+    counts.forEachIndexed { index, count ->
+        val preferred = remaining.filter { role(it) == lineRoles[index] }.take(count)
+        preferred.forEach { remaining.remove(it) }
+        val filled = (preferred + remaining.take((count - preferred.size).coerceAtLeast(0))).take(count)
+        filled.forEach { remaining.remove(it) }
+        lines.addAll(filled)
+    }
+    return (listOfNotNull(goalkeeper) + lines).take(11)
+}
+
 private fun cloudPublishCallups(token: String, backup: String, context: Context, showPhoto: Boolean, showCategory: Boolean, showPosition: Boolean, showNumber: Boolean): Int {
     val root = JSONObject(backup)
     val callups = root.optJSONObject("callups") ?: JSONObject()
@@ -343,8 +372,12 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val isoDate = parsedDate?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it) }
         if (isoDate == null || opponent.lowercase(Locale.ROOT) + "|" + isoDate !in validMatchKeys || globalNames.isEmpty()) continue
         val savedSlots = lineupOrders.optJSONArray(label)
-        val orderedStarters = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
-        val slotOrderByName = if (orderedStarters.size == names.size) orderedStarters.withIndex().associate { it.value to it.index } else emptyMap()
+        val savedOrder = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
+        // The admin callups array contains the user's manually selected starters.
+        // If no manual swap was made, reproduce the same tactical order as the admin pitch.
+        val orderedStarters = if (savedOrder.size == names.size && names.isNotEmpty()) savedOrder
+            else buildPublishedLineupSlotOrder(players, playerMap, names, root.optString("tactic", "4-3-3"))
+        val slotOrderByName = orderedStarters.withIndex().associate { it.value to it.index }
         // Publier uniquement les joueurs cochés dans la liste globale.
         // Les titulaires sont ceux choisis dans Convocations ; tous les autres
         // joueurs cochés deviennent remplaçants. Aucun joueur non coché n'est envoyé.
