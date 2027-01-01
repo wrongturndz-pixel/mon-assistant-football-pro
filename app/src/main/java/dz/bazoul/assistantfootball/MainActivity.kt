@@ -692,8 +692,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Text(tr("TITULAIRES"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}
                         if(pickedPlayers.isEmpty())item{Text(tr("Aucun titulaire désigné pour le moment."),color=Muted,fontSize=11.sp)}
                         val orderedConvocationPlayers=pickedPlayers+substitutes
-                        if(substitutes.isNotEmpty())item{Text(tr("REMPLAÇANTS"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)}
                         items(orderedConvocationPlayers, key={it.name}){p->
+                            if(substitutes.isNotEmpty()&&p.name==substitutes.first().name)Text(tr("REMPLAÇANTS"),color=Accent,fontWeight=FontWeight.Bold,fontSize=12.sp)
                             val checked=pickedNames.contains(p.name)
                             var replaceMenu by remember(p.name,matchKey){mutableStateOf(false)}
                             var positionMenu by remember(p.name){mutableStateOf(false)}
