@@ -1,5 +1,6 @@
 package dz.bazoul.assistantfootball
 
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -88,7 +89,7 @@ private val arabicUi = mapOf(
         "Match" to "مباراة",
         "CALENDRIER VIDE" to "الجدول فارغ",
         "Programmez votre première rencontre." to "برمج أول مباراة لك.",
-        "Score Bazoul : " to "نتيجة باعزول: ",
+        "Score Bazoul : " to "نتيجة بازول: ",
         " : adversaire" to " : المنافس",
         "Buteurs : " to "مسجلو الأهداف: ",
         "Événements : " to "الأحداث: ",
@@ -131,7 +132,7 @@ private val arabicUi = mapOf(
         "Performances domicile / extérieur" to "الأداء داخل وخارج الديار",
         "À domicile" to "داخل الديار",
         "À l’extérieur" to "خارج الديار",
-        "Scores calculés du point de vue de Bazoul, quel que soit le lieu." to "تُحتسب النتائج من منظور فريق باعزول بغض النظر عن مكان المباراة.",
+        "Scores calculés du point de vue de Bazoul, quel que soit le lieu." to "تُحتسب النتائج من منظور فريق بازول بغض النظر عن مكان المباراة.",
         "Cinq dernières rencontres" to "آخر خمس مباريات",
         "AUCUN RÉSULTAT" to "لا توجد نتائج",
         "Saisissez les scores dans la rubrique Matchs pour alimenter le bilan." to "أدخل النتائج في قسم المباريات لعرض الحصيلة.",
@@ -194,7 +195,7 @@ private val arabicUi = mapOf(
         "Valider" to "تأكيد",
         "Date du match" to "تاريخ المباراة",
         "Résultat : " to "النتيجة: ",
-        "Buts Bazoul" to "أهداف باعزول",
+        "Buts Bazoul" to "أهداف بازول",
         "Buts adverse" to "أهداف المنافس",
         "CHOISIR LES BUTEURS" to "اختيار مسجلي الأهداف",
         "Sélectionnez les joueurs et indiquez le nombre de buts inscrits par chacun." to "حدد اللاعبين وأدخل عدد الأهداف التي سجلها كل لاعب.",
@@ -229,12 +230,12 @@ private val arabicUi = mapOf(
         "À PROPOS DU CONCEPTEUR" to "حول المصمم",
         "Concepteur de Mon Assistant Football PRO" to "مصمم تطبيق مساعد كرة القدم الاحترافي",
         "PRÉSENTATION DE L’APPLICATION" to "تقديم التطبيق",
-        "Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive." to "تطبيق مساعد كرة القدم الاحترافي صُمم لتسهيل تنظيم ومتابعة فريق أكابر وقدامى باعزول طوال الموسم الرياضي.",
+        "Mon Assistant Football PRO est une application conçue pour faciliter l’organisation et le suivi de l’équipe Séniors et vétérans de Bazoul tout au long de la saison sportive." to "تطبيق مساعد كرة القدم الاحترافي صُمم لتسهيل تنظيم ومتابعة فريق أكابر وقدامى بازول طوال الموسم الرياضي.",
         "Elle permet de gérer l’effectif et les fiches des joueurs, de programmer les rencontres, d’enregistrer les résultats et les buteurs, de préparer les convocations et les compositions d’équipe, de suivre les entraînements et de consulter des statistiques détaillées." to "يتيح التطبيق إدارة قائمة اللاعبين وبطاقاتهم، وبرمجة المباريات وتسجيل النتائج ومسجلي الأهداف، وإعداد الاستدعاءات والتشكيلات، ومتابعة التدريبات والاطلاع على إحصائيات مفصلة.",
         "Son objectif est de centraliser les informations essentielles de l’équipe dans un outil pratique, clair et accessible, utilisable même hors connexion." to "يهدف التطبيق إلى جمع المعلومات الأساسية للفريق في أداة عملية وواضحة وسهلة الاستخدام، حتى دون اتصال بالإنترنت.",
-        "MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul" to "مساعد كرة القدم الاحترافي • نسخة مخصصة لفريق باعزول",
+        "MON ASSISTANT FOOTBALL PRO • Version dédiée à l’équipe de Bazoul" to "مساعد كرة القدم الاحترافي • نسخة مخصصة لفريق بازول",
         "Tél. " to "الهاتف: ",
-        "Séniors et vétérans de Bazoul • 2026–2027" to "أكابر وقدامى باعزول • 2026–2027",
+        "Séniors et vétérans de Bazoul • 2026–2027" to "أكابر وقدامى بازول • 2026–2027",
         "SAISON SPORTIVE 2026–2027" to "الموسم الرياضي 2026–2027",
         "\$playerCount joueur(s) enregistré(s)." to "عدد اللاعبين المسجلين: \$playerCount.",
         "\$matchCount rencontre(s) enregistrée(s)." to "عدد المباريات المسجلة: \$matchCount.",
@@ -245,7 +246,7 @@ private val arabicUi = mapOf(
         "Équipe : \$team • Saison : \$season" to "الفريق: \$team • الموسم: \$season",
         "Concepteur : CHATOUK Omar" to "المصمم: CHATOUK Omar",
         "Application hors ligne • Données conservées sur cet appareil." to "تطبيق يعمل دون اتصال • تُحفظ البيانات على هذا الجهاز.",
-        "TERRAIN • BAZOUL" to "ملعب باعزول",
+        "TERRAIN • BAZOUL" to "ملعب بازول",
         "BUT ADVERSE" to "مرمى المنافس",
         "POSTE À PRÉCISER" to "مركز غير محدد",
         "Sélectionnez des joueurs pour afficher la composition." to "اختر اللاعبين لعرض التشكيلة.",
@@ -380,7 +381,7 @@ private fun persistPlayerPhoto(context: Context, source: Uri): String {
 }
 
 data class Player(val name:String,val category:String,val position:String,val number:String,val phone:String="",val photoUri:String="")
-data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="")
+data class MatchItem(val opponent:String,val date:String,val venue:String,val competition:String="Amical",val home:Int=-1,val away:Int=-1,val scorers:String="",val notes:String="",val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val cards:String="")
 data class Training(val date:String,val theme:String,val place:String,val attendance:String="")
 data class DeleteRequest(val kind:String,val index:Int,val label:String)
 
@@ -415,14 +416,14 @@ private fun sanitizeCallups(matches:JSONArray, source:JSONObject):JSONObject {
 private class Store(c:Context) {
     private val p=c.getSharedPreferences("football_pro",Context.MODE_PRIVATE)
     fun players():List<Player>{ val a=arr("players"); return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{ o->Player(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("phone"),o.optString("photoUri"))}}}
-    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"))}}}
+    fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"),o.optString("time"),o.optBoolean("cancelled",false),o.optString("cancelReason"),o.optString("cards"))}}}
     fun trainings():List<Training>{val a=arr("trainings");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->Training(o.optString("date"),o.optString("theme"),o.optString("place"),o.optString("attendance"))}}}
     fun callups():JSONObject=runCatching{JSONObject(p.getString("callups","{}"))}.getOrElse{JSONObject()}
     fun lineupOrders():JSONObject=runCatching{JSONObject(p.getString("lineup_orders","{}"))}.getOrElse{JSONObject()}
     fun saveLineupOrders(v:JSONObject){p.edit().putString("lineup_orders",v.toString()).apply()}
     private fun arr(k:String)=runCatching{JSONArray(p.getString(k,"[]"))}.getOrElse{JSONArray()}
     fun savePlayers(v:List<Player>){val a=JSONArray();v.forEach{a.put(JSONObject().put("name",it.name).put("category",it.category).put("position",it.position).put("number",it.number).put("phone",it.phone).put("photoUri",it.photoUri))};p.edit().putString("players",a.toString()).apply()}
-    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes))};p.edit().putString("matches",a.toString()).apply()}
+    fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes).put("time",it.time).put("cancelled",it.cancelled).put("cancelReason",it.cancelReason).put("cards",it.cards))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
     fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).put("lineup_orders",lineupOrders()).toString(2)
@@ -653,7 +654,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                     "Matchs"->{
                         item{Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Calendrier et résultats"),fontSize=18.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Button(onClick={matchDialog=true}){Icon(Icons.Default.Add,null);Text(tr("Match"))}}}
                         if(matches.isEmpty())item{PanelCard("CALENDRIER VIDE","Programmez votre première rencontre.")}
-                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(tr("BAZOUL • ") +m.venue.uppercase(),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold);Text(tr("VS ") +m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.home>=0)Text(tr("Score Bazoul : ") +m.home+" – "+m.away+" : adversaire",color=Accent,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text(tr("Buteurs : ") +scorerSummary(m.scorers),color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text(tr("Événements : ") +m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(tr(if(m.home<0)"Saisir résultat" else "Modifier résultat"))};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text(tr("Convoquer"))};IconButton(onClick={deleteRequest=DeleteRequest("match",matches.indexOf(m),m.opponent+" • "+m.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
+                        items(matches){m->Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(13.dp)){Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(tr("BAZOUL • ") +m.venue.uppercase(),color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold);Text(tr("VS ") +m.opponent,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(m.date+(if(m.time.isNotBlank())" • "+m.time else "")+" • "+m.competition,color=Muted,fontSize=12.sp);if(m.cancelled)Text(tr("MATCH ANNULÉ")+(if(m.cancelReason.isNotBlank())" • "+m.cancelReason else ""),color=Color(0xFFE07878),fontWeight=FontWeight.Bold,fontSize=12.sp) else if(m.home>=0)Text(tr("Score Bazoul : ") +m.home+" – "+m.away+" : adversaire",color=Accent,fontSize=18.sp,fontWeight=FontWeight.Bold);if(m.scorers.isNotBlank())Text(tr("Buteurs : ") +scorerSummary(m.scorers),color=Muted,fontSize=12.sp);if(m.notes.isNotBlank())Text(tr("Événements : ") +m.notes,color=Muted,fontSize=12.sp);Row{OutlinedButton(onClick={resultAt=matches.indexOf(m)}){Text(tr(if(m.home<0)"Saisir résultat" else "Modifier résultat"))};Spacer(Modifier.width(6.dp));OutlinedButton(onClick={matchKey=m.opponent+" • "+m.date;tab="Convocations"}){Text(tr("Convoquer"))};IconButton(onClick={deleteRequest=DeleteRequest("match",matches.indexOf(m),m.opponent+" • "+m.date)}){Icon(Icons.Default.Delete,"Supprimer",tint=Color(0xFFE58A8A))}}}}}
                     }
                     "Convocations"->{
                         item{Text(tr("Convocations et composition"),fontSize=19.sp,fontWeight=FontWeight.Bold)}
@@ -761,6 +762,9 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{StatsHeading("Résultats et efficacité")}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Matchs joués",played.size.toString(),Modifier.weight(1f));Metric("Victoires",wins.toString(),Modifier.weight(1f));Metric("Nuls",draws.toString(),Modifier.weight(1f))}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Défaites",losses.toString(),Modifier.weight(1f));Metric("Points",points.toString(),Modifier.weight(1f));Metric("Diff. buts",(if(diff>0)"+" else "")+diff,Modifier.weight(1f))}}
+                        item{StatsHeading("Classement des buteurs")}
+                        val scorerTotals=matches.filter{it.home>=0&&it.away>=0}.flatMap{parseScorerGoals(it.scorers).entries}.groupBy{it.key}.mapValues{e->e.value.sumOf{it.value}}.toList().sortedByDescending{it.second}
+                        item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){if(scorerTotals.isEmpty())Text("Aucun buteur enregistré.",color=Muted) else scorerTotals.forEachIndexed{index,entry->val player=players.firstOrNull{it.name==entry.first};Row(verticalAlignment=Alignment.CenterVertically){if(player!=null)PlayerAvatar(player,38) else Icon(Icons.Default.Person,null,tint=Muted,modifier=Modifier.size(38.dp));Text("${index+1}. ${entry.first}",Modifier.weight(1f).padding(start=8.dp),fontWeight=FontWeight.SemiBold);Text("${entry.second} but(s)",color=Accent,fontWeight=FontWeight.Bold)}}}}}
                         item{StatsHeading("Production offensive et défensive")}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Buts marqués",gf.toString(),Modifier.weight(1f));Metric("Buts encaissés",ga.toString(),Modifier.weight(1f))}}
                         item{Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){Metric("Moy. marqués",String.format(Locale.FRANCE,"%.2f",if(played.isEmpty())0.0 else gf.toDouble()/played.size),Modifier.weight(1f));Metric("Moy. encaissés",String.format(Locale.FRANCE,"%.2f",if(played.isEmpty())0.0 else ga.toDouble()/played.size),Modifier.weight(1f))}}
@@ -1141,8 +1145,8 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun MatchDialog(competitions:List<String>,close:()->Unit,save:(MatchItem)->Unit){
-    var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember(competitions){mutableStateOf(competitions.firstOrNull()?: "Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
-    AlertDialog(onDismissRequest=close,title={Text(tr("Programmer une rencontre"))},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text(tr("Équipe adverse"))},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())tr("Choisir la date") else date)};Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text(tr("Lieu : ") +venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text(tr("Compétition : ") +comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(tr(it))},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
+    val context=androidx.compose.ui.platform.LocalContext.current;var opponent by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var cancelled by remember{mutableStateOf(false)};var cancelReason by remember{mutableStateOf("")};var venue by remember{mutableStateOf("Domicile")};var comp by remember(competitions){mutableStateOf(competitions.firstOrNull()?: "Amical")};var calendar by remember{mutableStateOf(false)};var venueOpen by remember{mutableStateOf(false)};var compOpen by remember{mutableStateOf(false)}
+    AlertDialog(onDismissRequest=close,title={Text(tr("Programmer une rencontre"))},text={Column(verticalArrangement=Arrangement.spacedBy(7.dp)){OutlinedTextField(opponent,{opponent=it},label={Text(tr("Équipe adverse"))},singleLine=true);OutlinedButton(onClick={calendar=true},Modifier.fillMaxWidth()){Icon(Icons.Default.CalendarMonth,null);Text(if(date.isBlank())tr("Choisir la date") else date)};OutlinedButton(onClick={TimePickerDialog(context,{_,h,m->time="%02d:%02d".format(h,m)},12,0,true).show()},Modifier.fillMaxWidth()){Icon(Icons.Default.Schedule,null);Text(if(time.isBlank())tr("Choisir l’heure du match") else time)};Checkbox(checked=cancelled,onCheckedChange={cancelled=it});Text(tr("Match annulé"));if(cancelled)OutlinedTextField(cancelReason,{cancelReason=it},label={Text(tr("Motif de l’annulation"))},minLines=2);Box{OutlinedButton(onClick={venueOpen=true},Modifier.fillMaxWidth()){Text(tr("Lieu : ") +venue);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(venueOpen,{venueOpen=false}){listOf("Domicile","Extérieur").forEach{DropdownMenuItem(text={Text(it)},onClick={venue=it;venueOpen=false})}}};Box{OutlinedButton(onClick={compOpen=true},Modifier.fillMaxWidth()){Text(tr("Compétition : ") +comp);Spacer(Modifier.weight(1f));Icon(Icons.Default.ArrowDropDown,null)};DropdownMenu(compOpen,{compOpen=false}){competitions.forEach{DropdownMenuItem(text={Text(tr(it))},onClick={comp=it;compOpen=false})}}}}},confirmButton={Button(onClick={if(opponent.isNotBlank()&&date.isNotBlank())save(MatchItem(opponent.trim(),date,venue,comp,time=time,cancelled=cancelled,cancelReason=cancelReason.trim()))},enabled=opponent.isNotBlank()&&date.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
     if(calendar){val s= rememberDatePickerState();DatePickerDialog(onDismissRequest={calendar=false},confirmButton={TextButton(onClick={s.selectedDateMillis?.let{date=SimpleDateFormat("dd/MM/yyyy",Locale.FRANCE).apply{timeZone=TimeZone.getTimeZone("UTC")}.format(Date(it))};calendar=false}){Text(tr("Valider"))}},dismissButton={TextButton(onClick={calendar=false}){Text(tr("Annuler"))}}){DatePicker(state=s,title={Text(tr("Date du match"))})}}
 }
 
@@ -1150,6 +1154,7 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
     var a by remember{mutableStateOf(if(m.home<0)"" else m.home.toString())}
     var b by remember{mutableStateOf(if(m.away<0)"" else m.away.toString())}
     val goalCounts=remember(m){mutableStateMapOf<String,Int>().apply{putAll(parseScorerGoals(m.scorers))}}
+    val cardCounts=remember(m){mutableStateMapOf<String,Pair<Int,Int>>().apply{putAll(parsePlayerCards(m.cards))}}
     var notes by remember{mutableStateOf(m.notes)}
     val totalGoals=goalCounts.values.sum()
     AlertDialog(onDismissRequest=close,title={Text(tr("Résultat : ") +m.opponent)},text={
@@ -1177,9 +1182,13 @@ private fun buildLineupSlotOrder(allPlayers:List<Player>,starterNames:List<Strin
                 }
             }
             Text(tr("Total des buts attribués : ") +totalGoals+(if(a.isNotBlank())" / "+a else ""),color=if(a.isNotBlank()&&totalGoals!=a.toIntOrNull())Color(0xFFFFC36B) else Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)
-            OutlinedTextField(notes,{notes=it},label={Text(tr("Cartons, remplacements, observations"))},minLines=2)
+            Text(tr("CARTONS PAR JOUEUR"),color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+            Column(Modifier.fillMaxWidth().heightIn(max=230.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                players.forEach{p->val counts=cardCounts[p.name]?: (0 to 0);Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(9.dp)).padding(horizontal=8.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(p,34);Text(p.name,Modifier.weight(1f).padding(start=7.dp),fontSize=11.sp,fontWeight=FontWeight.SemiBold);Text("J",color=Color(0xFFE7C94B),fontWeight=FontWeight.Bold);IconButton(enabled=counts.first>0,onClick={cardCounts[p.name]=(counts.first-1).coerceAtLeast(0) to counts.second}){Icon(Icons.Default.Remove,null,tint=Accent)};Text(counts.first.toString());IconButton(onClick={cardCounts[p.name]=(counts.first+1) to counts.second}){Icon(Icons.Default.Add,null,tint=Accent)};Text("R",color=Color(0xFFE07878),fontWeight=FontWeight.Bold);IconButton(enabled=counts.second>0,onClick={cardCounts[p.name]=counts.first to (counts.second-1).coerceAtLeast(0)}){Icon(Icons.Default.Remove,null,tint=Accent)};Text(counts.second.toString());IconButton(onClick={cardCounts[p.name]=counts.first to (counts.second+1)}){Icon(Icons.Default.Add,null,tint=Accent)}}}
+            }
+            OutlinedTextField(notes,{notes=it},label={Text(tr("Remplacements et observations"))},minLines=2)
         }
-    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes))},enabled=a.isNotBlank()&&b.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
+    },confirmButton={Button(onClick={if(a.isNotBlank()&&b.isNotBlank())save(m.copy(home=a.toInt(),away=b.toInt(),scorers=encodeScorerGoals(goalCounts),notes=notes,cards=encodePlayerCards(cardCounts)))},enabled=a.isNotBlank()&&b.isNotBlank()){Text(tr("Enregistrer"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuler"))}})
 }
 
 private fun parseScorerGoals(raw:String):Map<String,Int>{
@@ -1196,6 +1205,8 @@ private fun parseScorerGoals(raw:String):Map<String,Int>{
         }
     }.getOrElse{emptyMap()}
 }
+private fun parsePlayerCards(raw:String):Map<String,Pair<Int,Int>> = runCatching { val arr=JSONArray(raw); buildMap { for(i in 0 until arr.length()){val o=arr.optJSONObject(i)?:continue;val n=o.optString("name");val y=o.optInt("yellow",0);val r=o.optInt("red",0);if(n.isNotBlank()&&(y>0||r>0))put(n,y to r)} } }.getOrElse{emptyMap()}
+private fun encodePlayerCards(counts:Map<String,Pair<Int,Int>>):String{val arr=JSONArray();counts.forEach{(name,v)->if(v.first>0||v.second>0)arr.put(JSONObject().put("name",name).put("yellow",v.first).put("red",v.second))};return arr.toString()}
 private fun encodeScorerGoals(counts:Map<String,Int>):String{
     val arr=JSONArray()
     counts.filterValues{it>0}.forEach{(name,count)->arr.put(JSONObject().put("name",name).put("goals",count))}
