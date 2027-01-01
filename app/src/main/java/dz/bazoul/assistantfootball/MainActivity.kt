@@ -968,7 +968,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
         val x=.78f-(.52f*index/(counts.size-1).toFloat())
         tacticalLines.add(x to filled)
     }
-    val initialSlots=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)\n    val savedValid=savedOrder?.filter{n->starterNames.contains(n)}?.distinct()?.take(11)\n    val starters=if(savedValid!=null && savedValid.size==initialSlots.size) savedValid.mapNotNull{n->selected.firstOrNull{it.name==n}} else initialSlots\n    val goalkeeperSlot=starters.firstOrNull()\n    val arrangedLines=mutableListOf<Pair<Float,List<Player>>>()\n    var slotCursor=1\n    counts.forEachIndexed{index,count->val members=starters.drop(slotCursor).take(count);slotCursor+=count;val x=.78f-(.52f*index/(counts.size-1).toFloat());arrangedLines.add(x to members)}
+    val initialSlots=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
+    val savedValid=savedOrder?.filter{n->starterNames.contains(n)}?.distinct()?.take(11)\n    val starters=if(savedValid!=null && savedValid.size==initialSlots.size) savedValid.mapNotNull{n->selected.firstOrNull{it.name==n}} else initialSlots\n    val goalkeeperSlot=starters.firstOrNull()\n    val arrangedLines=mutableListOf<Pair<Float,List<Player>>>()\n    var slotCursor=1\n    counts.forEachIndexed{index,count->val members=starters.drop(slotCursor).take(count);slotCursor+=count;val x=.78f-(.52f*index/(counts.size-1).toFloat());arrangedLines.add(x to members)}
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -1044,8 +1045,8 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         }
                     }
                 }
-                goalkeeper?.let{placeLine(.92f,listOf(it))}
-                tacticalLines.forEach{(x,members)->placeLine(x,members)}
+                goalkeeperSlot?.let{placeLine(.92f,listOf(it))}
+                arrangedLines.forEach{(x,members)->placeLine(x,members)}
                 if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
             }
             Text(tr("Touchez un titulaire puis choisissez le joueur qui prendra exactement sa place. Le poste habituel reste inchangé."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
