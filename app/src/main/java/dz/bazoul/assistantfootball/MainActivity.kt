@@ -417,14 +417,14 @@ private class Store(c:Context) {
     fun players():List<Player>{ val a=arr("players"); return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{ o->Player(o.optString("name"),o.optString("category"),o.optString("position"),o.optString("number"),o.optString("phone"),o.optString("photoUri"))}}}
     fun matches():List<MatchItem>{val a=arr("matches");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->MatchItem(o.optString("opponent"),o.optString("date"),o.optString("venue"),o.optString("competition","Amical"),o.optInt("home",-1),o.optInt("away",-1),o.optString("scorers"),o.optString("notes"))}}}
     fun trainings():List<Training>{val a=arr("trainings");return (0 until a.length()).mapNotNull{a.optJSONObject(it)?.let{o->Training(o.optString("date"),o.optString("theme"),o.optString("place"),o.optString("attendance"))}}}
-    fun callups():JSONObject=runCatching{JSONObject(p.getString("callups","{}"))}.getOrElse{JSONObject()}
+    fun callups():JSONObject=runCatching{JSONObject(p.getString("callups","{}"))}.getOrElse{JSONObject()}\n     fun lineupOrders():JSONObject=runCatching{JSONObject(p.getString("lineup_orders","{}"))}.getOrElse{JSONObject()}\n     fun saveLineupOrders(v:JSONObject){p.edit().putString("lineup_orders",v.toString()).apply()}
     private fun arr(k:String)=runCatching{JSONArray(p.getString(k,"[]"))}.getOrElse{JSONArray()}
     fun savePlayers(v:List<Player>){val a=JSONArray();v.forEach{a.put(JSONObject().put("name",it.name).put("category",it.category).put("position",it.position).put("number",it.number).put("phone",it.phone).put("photoUri",it.photoUri))};p.edit().putString("players",a.toString()).apply()}
     fun saveMatches(v:List<MatchItem>){val a=JSONArray();v.forEach{a.put(JSONObject().put("opponent",it.opponent).put("date",it.date).put("venue",it.venue).put("competition",it.competition).put("home",it.home).put("away",it.away).put("scorers",it.scorers).put("notes",it.notes))};p.edit().putString("matches",a.toString()).apply()}
     fun saveTrainings(v:List<Training>){val a=JSONArray();v.forEach{a.put(JSONObject().put("date",it.date).put("theme",it.theme).put("place",it.place).put("attendance",it.attendance))};p.edit().putString("trainings",a.toString()).apply()}
     fun saveCallups(v:JSONObject){p.edit().putString("callups",v.toString()).apply()}
-    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).toString(2)
-    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();val restoredMatches=data.optJSONArray("matches")?:JSONArray();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",restoredMatches.toString());e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",sanitizeCallups(restoredMatches,data.optJSONObject("callups")?:JSONObject()).toString());if(data.has("season"))e.putString("season",data.optString("season"));if(data.has("tactic"))e.putString("tactic",data.optString("tactic","4-3-3"));e.apply()}
+    fun backup():String=JSONObject().put("app","Mon Assistant Football PRO").put("season",p.getString("season","2026-2027")).put("tactic",p.getString("tactic","4-3-3")).put("players",JSONArray(p.getString("players","[]"))).put("matches",JSONArray(p.getString("matches","[]"))).put("trainings",JSONArray(p.getString("trainings","[]"))).put("callups",callups()).put("lineup_orders",lineupOrders()).toString(2)
+    fun restoreBackup(json:String){val data=JSONObject(json);val e=p.edit();val restoredMatches=data.optJSONArray("matches")?:JSONArray();e.putString("players",data.optJSONArray("players")?.toString()?: "[]");e.putString("matches",restoredMatches.toString());e.putString("trainings",data.optJSONArray("trainings")?.toString()?: "[]");e.putString("callups",sanitizeCallups(restoredMatches,data.optJSONObject("callups")?:JSONObject()).toString());e.putString("lineup_orders",(data.optJSONObject("lineup_orders")?:JSONObject()).toString());if(data.has("season"))e.putString("season",data.optString("season"));if(data.has("tactic"))e.putString("tactic",data.optString("tactic","4-3-3"));e.apply()}
     fun autoBackup(){if(p.getBoolean("auto_backup",true))p.edit().putString("automatic_backup",backup()).putLong("backup_time",System.currentTimeMillis()).apply()}
     fun pinHash():String=p.getString("pin_hash","")?:""
     fun setPin(value:String){p.edit().putString("pin_hash",if(value.isBlank())"" else java.security.MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString(""){"%02x".format(it)}).apply()}
@@ -455,7 +455,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     val players=remember{mutableStateListOf<Player>().apply{addAll(db.players())}}
     val matches=remember{mutableStateListOf<MatchItem>().apply{addAll(db.matches())}}
     val trainings=remember{mutableStateListOf<Training>().apply{addAll(db.trainings())}}
-    val callups=remember{db.callups()}
+    val callups=remember{db.callups()}\n    val lineupOrders=remember{db.lineupOrders()}
     var tab by remember{mutableStateOf(if(authCallbackUri != null) "Espace en ligne" else "Accueil")}
     var appAppearance by remember{mutableStateOf(db.pref("appearance","Sombre"))}
     var appLanguage by remember{mutableStateOf(db.pref("language","Français"))}
@@ -727,7 +727,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                         item{Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                             Text(tr("FEUILLE DE MATCH • ") +tactic,fontWeight=FontWeight.Bold,color=Accent)
                             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Photo + N°","Photo","N°").forEach{FilterChip(selected=displayMode==it,onClick={displayMode=it},label={Text(tr(it),fontSize=10.sp)})}}
-                            LineupPreview(players,pickedNames,tactic,displayMode,onPositionChange={player,newPosition->val index=players.indexOfFirst{it.name==player.name};if(index>=0){players[index]=players[index].copy(position=newPosition);db.savePlayers(players);playerRevision++;callupRefresh++}})
+                            LineupPreview(players,pickedNames,lineupOrders.optJSONArray(matchKey)?.let{a->(0 until a.length()).map{a.optString(it)}},tactic,displayMode,onSwap={first,second,currentSlots->val slots=currentSlots.toMutableList();val a=slots.indexOf(first);val b=slots.indexOf(second);if(a>=0&&b>=0){val tmp=slots[a];slots[a]=slots[b];slots[b]=tmp};val saved=JSONArray();slots.forEach{saved.put(it)};lineupOrders.put(matchKey,saved);db.saveLineupOrders(lineupOrders);callupRefresh++})
                         }}
                     }
                     "Entraînements"->{
@@ -940,7 +940,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
     }
 }
 
-@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,formation:String,mode:String,onPositionChange:(Player,String)->Unit){
+@Composable private fun LineupPreview(allPlayers:List<Player>,starterNames:List<String>,savedOrder:List<String>?,formation:String,mode:String,onSwap:(String,String,List<String>)->Unit){
     var swapMenuFor by remember { mutableStateOf<String?>(null) }
     val selected=starterNames.mapNotNull{name->allPlayers.firstOrNull{it.name==name}}
     val substitutes=allPlayers.filter{it.name !in starterNames}
@@ -968,7 +968,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
         val x=.78f-(.52f*index/(counts.size-1).toFloat())
         tacticalLines.add(x to filled)
     }
-    val starters=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)
+    val initialSlots=(listOfNotNull(goalkeeper)+tacticalLines.flatMap{it.second}).take(11)\n    val savedValid=savedOrder?.filter{n->starterNames.contains(n)}?.distinct()?.take(11)\n    val starters=if(savedValid!=null && savedValid.size==initialSlots.size) savedValid.mapNotNull{n->selected.firstOrNull{it.name==n}} else initialSlots\n    val goalkeeperSlot=starters.firstOrNull()\n    val arrangedLines=mutableListOf<Pair<Float,List<Player>>>()\n    var slotCursor=1\n    counts.forEachIndexed{index,count->val members=starters.drop(slotCursor).take(count);slotCursor+=count;val x=.78f-(.52f*index/(counts.size-1).toFloat());arrangedLines.add(x to members)}
     Box(Modifier.fillMaxWidth().background(Color(0xFF174A3A),RoundedCornerShape(16.dp)).padding(8.dp)) {
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -1035,9 +1035,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                                             }
                                         },
                                         onClick = {
-                                            val currentPosition = player.position
-                                            onPositionChange(player, other.position)
-                                            onPositionChange(other, currentPosition)
+                                            onSwap(player.name,other.name,starters.map{it.name})
                                             swapMenuFor = null
                                         }
                                     )
@@ -1050,7 +1048,7 @@ fun FootballApp(context:Context, authCallbackUri:String? = null, onAuthCallbackC
                 tacticalLines.forEach{(x,members)->placeLine(x,members)}
                 if(selected.isEmpty())Text(tr("Sélectionnez des joueurs pour afficher la composition."),color=Color.White,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
             }
-            Text(tr("Les joueurs titulaires sont répartis selon le système tactique sélectionné et leur poste."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
+            Text(tr("Touchez un titulaire puis choisissez le joueur qui prendra exactement sa place. Le poste habituel reste inchangé."),color=Color.White.copy(alpha=.65f),fontSize=9.sp)
             Text(tr("TITULAIRES PAR POSTE") + " • " + starters.size,color=Accent,fontSize=10.sp,fontWeight=FontWeight.ExtraBold)
             listOf("Gardiens","Défenseurs","Milieux","Ailiers et attaquants","Autres postes").forEachIndexed { index, label ->
                 val members = starters.filter { role(it) == index }.sortedWith(compareBy<Player> { it.number.toIntOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
