@@ -375,8 +375,14 @@ private fun cloudPublishCallups(token: String, backup: String, context: Context,
         val savedOrder = (0 until (savedSlots?.length() ?: 0)).map { savedSlots!!.optString(it).trim() }.filter { it.isNotBlank() && it in names }.distinct()
         // The admin callups array contains the user's manually selected starters.
         // If no manual swap was made, reproduce the same tactical order as the admin pitch.
-        val orderedStarters = if (savedOrder.size == names.size && names.isNotEmpty()) savedOrder
-            else buildPublishedLineupSlotOrder(players, playerMap, names, root.optString("tactic", "4-3-3"))
+        // Conserver en priorité chaque emplacement enregistré manuellement dans Convocations.
+        // Si l'ordre sauvegardé est incomplet (ancienne sauvegarde ou joueur remplacé),
+        // compléter uniquement avec les titulaires manquants, sans recalculer leurs postes.
+        val orderedStarters = if (savedOrder.isNotEmpty()) {
+            savedOrder + names.filter { it !in savedOrder }
+        } else {
+            buildPublishedLineupSlotOrder(players, playerMap, names, root.optString("tactic", "4-3-3"))
+        }
         val slotOrderByName = orderedStarters.withIndex().associate { it.value to it.index }
         // Publier uniquement les joueurs cochés dans la liste globale.
         // Les titulaires sont ceux choisis dans Convocations ; tous les autres
