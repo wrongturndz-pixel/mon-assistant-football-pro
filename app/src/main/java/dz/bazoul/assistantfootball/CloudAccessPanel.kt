@@ -782,7 +782,7 @@ fun CloudAccessPanel(backupProvider: () -> String, onRestore: (String) -> Unit, 
                         TextButton(enabled = !busy && email.contains("@"), onClick = {
                             runTask {
                                 withContext(Dispatchers.IO) {
-                                    cloudRequest("/auth/v1/recover?redirect_to=\u0024{Uri.encode(AUTH_REDIRECT_URL)}", "POST", JSONObject().put("email", email.trim()))
+                                    cloudRequest("/auth/v1/recover?redirect_to=${Uri.encode(AUTH_REDIRECT_URL)}", "POST", JSONObject().put("email", email.trim()))
                                 }
                                 message = "Si cette adresse correspond à un compte, un e-mail de récupération vient d'être envoyé. Consultez aussi les courriers indésirables."
                             }
