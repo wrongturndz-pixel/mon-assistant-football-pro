@@ -52,6 +52,19 @@ private data class PlayerMatchStat(val name:String,val assists:Int,val minutes:I
 private data class PublicMatch(val opponent:String,val date:String,val venue:String,val competition:String,val home:Int?,val away:Int?,val scorers:Map<String,Int>,val time:String="",val cancelled:Boolean=false,val cancelReason:String="",val weekday:String="",val playerStats:List<PlayerMatchStat> = emptyList())
 private data class PublicPlayer(val name:String,val category:String,val position:String,val number:String,val photoUrl:String="",val isStarter:Boolean=false,val sortOrder:Int=0,val slotOrder:Int=Int.MAX_VALUE)
 private data class PublicCallup(val label:String,val opponent:String,val date:String,val formation:String,val players:List<PublicPlayer>,val isGlobal:Boolean=false)
+private data class ClubNews(val id:String,val title:String,val content:String,val createdAt:String)
+private suspend fun loadClubNews():List<ClubNews> = withContext(Dispatchers.IO) {
+    val c = (URL("$SUPABASE_URL/rest/v1/club_news?select=id,title,content,created_at&is_published=eq.true&order=created_at.desc").openConnection() as HttpURLConnection)
+    c.requestMethod = "GET"; c.connectTimeout = 15000; c.readTimeout = 15000
+    c.setRequestProperty("apikey", SUPABASE_KEY); c.setRequestProperty("Authorization", "Bearer $SUPABASE_KEY")
+    try {
+        val code=c.responseCode
+        val raw=(if(code in 200..299)c.inputStream else c.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
+        if(code !in 200..299) throw IllegalStateException("Erreur actualités (HTTP $code) : $raw")
+        val rows=JSONArray(raw)
+        (0 until rows.length()).map { i -> rows.getJSONObject(i).let { ClubNews(it.optString("id"),it.optString("title"),it.optString("content"),it.optString("created_at")) } }
+    } finally { c.disconnect() }
+}
 private suspend fun loadPublicCallups():List<PublicCallup> = withContext(Dispatchers.IO) {
     val url = URL("$SUPABASE_URL/rest/v1/public_callups?select=local_id,match_label,opponent,match_date,formation,players&is_published=eq.true")
     val connection = (url.openConnection() as HttpURLConnection).apply {
@@ -155,6 +168,8 @@ private fun BoufaraApp(isResumed: Boolean) {
     var matches by remember { mutableStateOf<List<PublicMatch>>(emptyList()) }
     var players by remember { mutableStateOf<List<PublicPlayer>>(emptyList()) }
     var callups by remember { mutableStateOf<List<PublicCallup>>(emptyList()) }
+    var clubNews by remember { mutableStateOf<List<ClubNews>>(emptyList()) }
+    var newsError by remember { mutableStateOf("") }
     var callupsError by remember { mutableStateOf("") }
     var playersLoading by remember { mutableStateOf(true) }
     var playersError by remember { mutableStateOf("") }
@@ -189,6 +204,9 @@ private fun BoufaraApp(isResumed: Boolean) {
         catch (e: CancellationException) { throw e }
         catch (e: Exception) { playersError = e.localizedMessage ?: "Erreur de chargement" }
         finally { playersLoading = false }
+        try { clubNews = loadClubNews(); newsError = "" }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { newsError = e.localizedMessage ?: "Erreur de chargement" }
         try { callups = loadPublicCallups(); callupsError = "" }
         catch (e: CancellationException) { throw e }
         catch (e: Exception) { callupsError = e.localizedMessage ?: "Erreur de chargement" }
@@ -238,7 +256,17 @@ private fun BoufaraApp(isResumed: Boolean) {
                     }
                     if (selected == 0) {
                         item { SectionTitle(if (arabic) "آخر المستجدات" else "À LA UNE", if (arabic) "أخبار الفريق" else "Les informations du club") }
-                        item { PublicCard(Icons.Filled.Campaign, if (arabic) "لا توجد أخبار منشورة حاليًا" else "Aucune actualité publiée pour le moment", if (arabic) "ستظهر هنا الإعلانات والأخبار التي ينشرها المسؤول." else "Les annonces validées par l'administration apparaîtront ici.") }
+                        if (newsError.isNotBlank()) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر تحميل الأخبار" else "Impossible de charger les actualités", newsError) }
+                        else if (clubNews.isEmpty()) item { PublicCard(Icons.Filled.Campaign, if (arabic) "لا توجد أخبار منشورة حاليًا" else "Aucune actualité publiée pour le moment", if (arabic) "ستظهر هنا الإعلانات والأخبار التي ينشرها المسؤول." else "Les annonces validées par l'administration apparaîtront ici.") }
+                        else items(clubNews) { news ->
+                            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(1.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text(news.title, color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    if (news.createdAt.isNotBlank()) Text(news.createdAt.take(10), color = Muted, fontSize = 10.sp)
+                                    if (news.content.isNotBlank()) Text(news.content, color = Ink, fontSize = 13.sp, lineHeight = 19.sp)
+                                }
+                            }
+                        }
                         item { SectionTitle(if (arabic) "المباريات المنشورة" else "CALENDRIER PUBLIC", if (arabic) "المباريات القادمة والنتائج" else "Rencontres validées par le club") }
                         if (loading) item { PublicCard(Icons.Filled.Sync, if (arabic) "جارٍ تحميل المباريات" else "Chargement des rencontres…", if (arabic) "يرجى الانتظار" else "Connexion à l'espace public.") }
                         else if (loadError) item { PublicCard(Icons.Filled.CloudOff, if (arabic) "تعذر الاتصال" else "Échec de connexion au serveur", loadErrorDetail) }
